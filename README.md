@@ -20,7 +20,7 @@ See [Phase 8 offline compatibility precheck](docs/phase8.md),
 [AA compatibility list](docs/aa-compatibility.md), and the
 [recorded acceptance results](#release-validation).
 
-## Version 0.8.0 pre-release preparation
+## Version 0.8.0 pre-release
 
 `cer aa lint script.cea` and `cer table lint table.CT` inspect static structure,
 known unsupported constructs and file dependencies without attaching or executing
@@ -41,10 +41,9 @@ The partial CT example intentionally exits with code 1. Exit 0 means no definite
 error in the checked subset, not successful runtime activation. See
 [Phase 8 usage and report limits](docs/phase8.md).
 
-The workspace and all six crates now use `0.8.0`. Publication is pending;
-[0.8.0 release notes and the publication checklist](docs/releases/0.8.0.md)
-record the verified implementation baseline and the evidence still required for
-the final versioned build. No `v0.8.0` download is published by this preparation.
+The workspace and all six crates use `0.8.0`. See the
+[0.8.0 release notes](docs/releases/0.8.0.md) for distribution details,
+validation evidence and signature verification.
 
 ## Retained 0.7.1 baseline
 
@@ -63,7 +62,7 @@ waiting. See [0.7.1 release notes](docs/releases/0.7.1.md),
 [the full lifecycle contract](docs/phase7.md) and
 [the complete examples](examples/aa/phase7/v0.7.1/compatibility.ct).
 
-The latest published baseline is the [v0.7.1 pre-release](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/releases/tag/v0.7.1).
+The [v0.7.1 pre-release](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/releases/tag/v0.7.1) remains available.
 The archive includes both Lua runtimes, complete dependency notices and
 a file manifest. See [release notes](docs/releases/0.7.1.md) for provenance,
 validation and signature verification.
@@ -117,8 +116,8 @@ require the x64 Visual C++ v14 runtime. The Python snapshot tools require Python
 Published packages preserve every EXE/DLL from their selected successful Windows
 CI build. The release manifest identifies the exact source, run and artifact.
 Download the signed checksum manifest alongside the portable archive. The
-[0.8.0 preparation record](docs/releases/0.8.0.md) describes the planned assets,
-provenance requirements and signature checks.
+[0.8.0 release notes](docs/releases/0.8.0.md) describe the release assets,
+provenance and signature checks.
 
 ## Build and verify
 
@@ -428,11 +427,10 @@ acceptance remains hosted. Final archive verification compares all 13 EXE/DLL
 files against the selected CI distribution.
 
 The [0.8.0 implementation evidence index](docs/releases/0.8.0-validation.json)
-records that baseline, which still reports version `0.7.1`. It is not the final
-`0.8.0` build or a release asset. The publication checklist requires a successful
-versioned build, its own hosted evidence, and final tag/run/artifact identities
-before publication. See [release preparation](docs/releases/0.8.0.md) for the
-remaining steps and validation limits. Historical
+records the Phase 8 baseline built as version `0.7.1`. The release archives'
+`release-validation.json` separately records the selected `0.8.0` build and its
+source, run and artifact identities. See the
+[release notes](docs/releases/0.8.0.md) for provenance and validation limits. Historical
 [0.7.1](docs/releases/0.7.1-validation.json) and
 [0.7.0](docs/releases/0.7.0-validation.json) evidence remains unchanged.
 
