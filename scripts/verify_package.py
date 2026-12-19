@@ -29,7 +29,7 @@ def verify_static(package):
     required += ["examples/aa/phase7/" + name for name in
                  ("shared.cea", "reassemble.cea", "shared.lua", "compatibility.ct", "parts/entry.cea",
                   "parts/restore.cea", "parts/shared.cea", "parts/code/body.cea")]
-    required += ["manifest.json", "docs/releases/0.7.1.md"]
+    required += ["manifest.json", "docs/releases/0.8.0.md", "docs/releases/0.8.0-validation.json"]
     required += ["examples/aa/phase8/" + name for name in
                  ("static.cea", "dynamic.cea", "invalid.cea", "partial.ct", "parts/layout.cea")]
     required += ["examples/aa/phase7/v0.7.1/" + name for name in

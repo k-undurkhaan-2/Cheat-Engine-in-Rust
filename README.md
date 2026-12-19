@@ -13,24 +13,40 @@ isolated, in-process and native x64 injected execution, including persistent DLL
 sessions. The documented x86/x64 Auto Assembler subset supports mixed Lua/ASM
 and shares activation, cleanup and recovery with Cheat Tables.
 
-See [Phase 7 Auto Assembler compatibility](docs/phase7.md),
+See [Phase 8 offline compatibility precheck](docs/phase8.md),
+[Phase 7 Auto Assembler compatibility](docs/phase7.md),
 [phase 6 region metadata](docs/phase6.md),
 [DLL/AA usage and recovery](docs/phase5.md), the
 [AA compatibility list](docs/aa-compatibility.md), and the
 [recorded acceptance results](#release-validation).
 
-## Phase 8 development: offline compatibility precheck
+## Version 0.8.0 pre-release preparation
 
 `cer aa lint script.cea` and `cer table lint table.CT` inspect static structure,
 known unsupported constructs and file dependencies without attaching or executing
 scripts. Both default to x64 and accept `--arch x86|x64|both`. Startup `--json`
 produces a machine-readable report; only definite errors return exit code 1.
-Lua and runtime-dependent behavior remain explicitly unverified. Existing
-`aa check` retains its Lua execution and DLL-loading behavior.
-See [Phase 8 usage and report limits](docs/phase8.md). This development increment
-retains version 0.7.1 and does not describe a new published release.
+Reports preserve file dependencies, include traces and owning CT record IDs,
+including partial results when an independent dependency fails. Lua and
+runtime-dependent behavior remain explicitly unverified. Existing `aa check`
+retains its Lua execution and DLL-loading behavior.
 
-## Version 0.7.1 pre-release
+```text
+cer aa lint examples/aa/phase8/static.cea
+cer --json aa lint examples/aa/phase8/dynamic.cea --arch both
+cer --json table lint examples/aa/phase8/partial.ct --arch both
+```
+
+The partial CT example intentionally exits with code 1. Exit 0 means no definite
+error in the checked subset, not successful runtime activation. See
+[Phase 8 usage and report limits](docs/phase8.md).
+
+The workspace and all six crates now use `0.8.0`. Publication is pending;
+[0.8.0 release notes and the publication checklist](docs/releases/0.8.0.md)
+record the verified implementation baseline and the evidence still required for
+the final versioned build. No `v0.8.0` download is published by this preparation.
+
+## Retained 0.7.1 baseline
 
 `0.7.1` adds target architecture blocks, packed structure definitions, inline Lua
 calls and binary dependency snapshots for x86/x64. Native x64 targets also gain
@@ -47,7 +63,7 @@ waiting. See [0.7.1 release notes](docs/releases/0.7.1.md),
 [the full lifecycle contract](docs/phase7.md) and
 [the complete examples](examples/aa/phase7/v0.7.1/compatibility.ct).
 
-Download the [v0.7.1 pre-release](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/releases/tag/v0.7.1).
+The latest published baseline is the [v0.7.1 pre-release](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/releases/tag/v0.7.1).
 The archive includes both Lua runtimes, complete dependency notices and
 a file manifest. See [release notes](docs/releases/0.7.1.md) for provenance,
 validation and signature verification.
@@ -101,7 +117,8 @@ require the x64 Visual C++ v14 runtime. The Python snapshot tools require Python
 Published packages preserve every EXE/DLL from their selected successful Windows
 CI build. The release manifest identifies the exact source, run and artifact.
 Download the signed checksum manifest alongside the portable archive. The
-[release record](docs/releases/0.7.1.md) explains provenance and signature checks.
+[0.8.0 preparation record](docs/releases/0.8.0.md) describes the planned assets,
+provenance requirements and signature checks.
 
 ## Build and verify
 
@@ -130,7 +147,7 @@ foreach ($backend in @('lua53', 'lua54')) {
 python scripts/verify_package.py --static-only
 ```
 
-The [Windows workflow](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/blob/ec586912d51dd92f697f59a4b5067d23c11e3aa8/.github/workflows/windows.yml) runs the full workspace
+The [Windows workflow](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/blob/d41dc903f8b12584374277802898226211a40ad5/.github/workflows/windows.yml) runs the full workspace
 tests and explicit native acceptance suites for both Lua backends. The x86
 fixture must be built before integration tests; `CER_X86_TARGET` can override its
 path. A direct `cargo build --locked --workspace --release` produces `cer.exe`,
@@ -390,29 +407,34 @@ prevents silently discarding the session. See the
 
 ## Release validation
 
-The verified v0.7.1 build at [`ec586912`](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/commit/ec586912d51dd92f697f59a4b5067d23c11e3aa8) passed
-[master Windows run 48996377550](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/48996377550), attempt 1.
-Each Lua backend passed 204 workspace tests and 30 separate native
+The Phase 8 implementation baseline at [`d41dc903`](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/commit/d41dc903f8b12584374277802898226211a40ad5) passed
+[master Windows run 50467124022](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50467124022), attempt 1.
+Each Lua backend passed 222 workspace tests, including 84 AA unit tests and all
+7 offline CLI acceptance tests, and 30 separate native
 acceptance tests: Phase 4 / 5 / 6 / 7 passed 4 / 8 / 4 / 14 respectively.
 Formatting, Clippy, x86 fixture builds, x64 release builds, all five controlled
 probe scenarios and compiler-free package acceptance passed. The source
-[acceptance manifest](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/blob/ec586912d51dd92f697f59a4b5067d23c11e3aa8/scripts/phase7-tests.json)
+[acceptance manifest](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/blob/d41dc903f8b12584374277802898226211a40ad5/scripts/phase7-tests.json)
 and hosted evidence record actual Phase 7 test names and counts.
 
-[PR #13 run 48984390017](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/48984390017) tested a matching source tree
+[PR #15 run 50457407219](https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50457407219) tested a matching implementation tree
 and retained raw scan comparisons for 15 scenario/size cells, with no final
 elapsed or matching-phase flags above 10% against the retained project baseline.
-Native acceptance used GitHub-hosted Windows Server 2025. Local package
-verification is static; each published package checks all 13 EXE/DLL files
-against its selected CI distribution.
+Package acceptance also confirmed identical offline reports from both packaged
+executables for all four Phase 8 examples, with both architectures selected and
+a different working directory. Native acceptance used GitHub-hosted Windows
+Server 2025. Local checks may run offline lint; DLL/injection/generated-code
+acceptance remains hosted. Final archive verification compares all 13 EXE/DLL
+files against the selected CI distribution.
 
-The [implementation evidence index](docs/releases/0.7.1-validation.json) records
-that verified build. Final tag and build identities are recorded separately in
-the distributed release manifest and validation archive, which retain hosted
-verdicts and logs, artifact digest checks and final manifest/PE verification.
-See [release notes](docs/releases/0.7.1.md) for the record and validation limits.
-Historical v0.7.0 evidence remains in
-[its original index](docs/releases/0.7.0-validation.json).
+The [0.8.0 implementation evidence index](docs/releases/0.8.0-validation.json)
+records that baseline, which still reports version `0.7.1`. It is not the final
+`0.8.0` build or a release asset. The publication checklist requires a successful
+versioned build, its own hosted evidence, and final tag/run/artifact identities
+before publication. See [release preparation](docs/releases/0.8.0.md) for the
+remaining steps and validation limits. Historical
+[0.7.1](docs/releases/0.7.1-validation.json) and
+[0.7.0](docs/releases/0.7.0-validation.json) evidence remains unchanged.
 
 ## Scope
 
