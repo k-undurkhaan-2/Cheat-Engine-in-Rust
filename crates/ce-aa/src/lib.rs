@@ -7,6 +7,7 @@ pub use execution::{
 };
 mod inline;
 pub use inline::inline_lua;
+pub mod lint;
 mod planner;
 mod relocate;
 mod script;
@@ -16,8 +17,8 @@ mod structure;
 mod syntax;
 pub use engine::*;
 pub use source::{
-    SourceDocument, SourceLocation, SourceOrigin, assembly_lines, filter_architecture,
-    language_markers,
+    DependencyKind, DependencyStatus, SourceDependency, SourceDocument, SourceLocation,
+    SourceOrigin, assembly_lines, filter_architecture, language_markers,
 };
 pub use syntax::section;
 #[cfg(test)]

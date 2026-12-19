@@ -46,6 +46,46 @@ pub struct SourceLocation {
     pub origin: SourceOrigin,
     pub line: usize,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DependencyKind {
+    Include,
+    Binary,
+    Library,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DependencyStatus {
+    Verified,
+    Failed,
+    NotChecked,
+}
+
+/// A dependency occurrence, including the source site that requested it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceDependency {
+    pub kind: DependencyKind,
+    pub path: PathBuf,
+    pub status: DependencyStatus,
+    pub location: SourceLocation,
+    pub include_trace: Vec<SourceLocation>,
+}
+
+pub(crate) struct SourceIssue {
+    pub diagnostic: Diagnostic,
+    /// None means a common-preamble or whole-document failure.
+    pub section: Option<bool>,
+}
+
+#[derive(Default)]
+struct Loading {
+    collect_errors: bool,
+    issues: Vec<SourceIssue>,
+    pointer_width: usize,
+    stack: Vec<PathBuf>,
+}
 #[derive(Clone, Debug)]
 struct MappedLine {
     location: SourceLocation,
@@ -71,6 +111,7 @@ pub struct SourceDocument {
     binaries: crate::BinaryAssets,
     binary_bytes: usize,
     working_directory: PathBuf,
+    dependencies: Vec<SourceDependency>,
 }
 impl SourceDocument {
     pub fn has_disable_section(&self) -> bool {
@@ -90,9 +131,47 @@ impl SourceDocument {
     /// Select architecture before opening any dependencies or evaluating Lua.
     pub fn load_for_target(
         source: &str,
+        origin: SourceOrigin,
+        working_directory: &Path,
+        pointer_width: usize,
+    ) -> AaResult<Self> {
+        let mut loading = Loading::default();
+        Self::load_with_policy(
+            source,
+            origin,
+            working_directory,
+            pointer_width,
+            &mut loading,
+        )
+    }
+
+    pub(crate) fn load_for_lint(
+        source: &str,
+        origin: SourceOrigin,
+        working_directory: &Path,
+        pointer_width: usize,
+    ) -> (Self, Vec<SourceIssue>) {
+        let mut loading = Loading {
+            collect_errors: true,
+            ..Loading::default()
+        };
+        let document = Self::load_with_policy(
+            source,
+            origin,
+            working_directory,
+            pointer_width,
+            &mut loading,
+        )
+        .expect("collecting source loads retain errors in their document");
+        (document, loading.issues)
+    }
+
+    fn load_with_policy(
+        source: &str,
         mut origin: SourceOrigin,
         working_directory: &Path,
         pointer_width: usize,
+        loading: &mut Loading,
     ) -> AaResult<Self> {
         if let Some(path) = &origin.path {
             let path = if path.is_absolute() {
@@ -110,17 +189,24 @@ impl SourceDocument {
             binaries: crate::BinaryAssets::new(),
             binary_bytes: 0,
             working_directory: working_directory.to_owned(),
+            dependencies: Vec::new(),
         };
-        let mut stack = origin.path.iter().cloned().collect::<Vec<_>>();
-        doc.append(
-            source,
-            &origin,
-            working_directory,
-            &[],
-            &mut stack,
-            pointer_width,
-        )?;
+        loading.pointer_width = pointer_width;
+        loading.stack = origin.path.iter().cloned().collect();
+        let result = doc.append(source, &origin, working_directory, &[], None, loading);
+        if let Err(diagnostic) = result {
+            if !loading.collect_errors {
+                return Err(diagnostic);
+            }
+            loading.issues.push(SourceIssue {
+                diagnostic,
+                section: None,
+            });
+        }
         Ok(doc)
+    }
+    pub fn dependencies(&self) -> &[SourceDependency] {
+        &self.dependencies
     }
     pub fn diagnostic(&self, error: Diagnostic) -> Diagnostic {
         self.lines
@@ -160,11 +246,11 @@ impl SourceDocument {
         origin: &SourceOrigin,
         cwd: &Path,
         trace: &[SourceLocation],
-        stack: &mut Vec<PathBuf>,
-        pointer_width: usize,
+        mut section: Option<bool>,
+        loading: &mut Loading,
     ) -> AaResult<()> {
         let depth = trace.len();
-        let filtered = filter_architecture(source, pointer_width).map_err(|error| {
+        let filtered = filter_architecture(source, loading.pointer_width).map_err(|error| {
             MappedLine {
                 location: SourceLocation {
                     origin: origin.clone(),
@@ -193,124 +279,179 @@ impl SourceDocument {
                     "include fragments cannot contain sections or language markers",
                 )));
             }
+            if let SourceLine::Section(enable) = kind {
+                section = Some(enable);
+            }
             let text = match &kind {
                 SourceLine::Asm(text) => text.as_str(),
                 _ => raw,
             };
             if let SourceLine::Asm(text) = &kind {
                 let text = text.trim();
-                if let Some(open) = text.find('(')
-                    && text[..open].trim().eq_ignore_ascii_case("loadbinary")
-                {
-                    let bytes = (|| {
-                        if !text.ends_with(')') {
-                            return Err(Diagnostic::new(1, "loadbinary must end with ')'"));
-                        }
-                        let args = crate::syntax::arguments(&text[open + 1..text.len() - 1], 1)?;
-                        if args.len() != 2 {
-                            return Err(Diagnostic::new(
-                                1,
-                                "loadbinary expects an address and literal path",
-                            ));
-                        }
-                        let path = resolve_path(&args[1], origin, cwd, None)?;
-                        let mut bytes = Vec::new();
-                        std::fs::File::open(&path)
-                            .and_then(|f| {
-                                f.take((crate::syntax::MAX_BYTES - self.binary_bytes + 1) as u64)
+                let result = (|| -> AaResult<bool> {
+                    if let Some(open) = text.find('(')
+                        && text[..open].trim().eq_ignore_ascii_case("loadbinary")
+                    {
+                        let bytes = (|| {
+                            if !text.ends_with(')') {
+                                return Err(Diagnostic::new(1, "loadbinary must end with ')'"));
+                            }
+                            let args =
+                                crate::syntax::arguments(&text[open + 1..text.len() - 1], 1)?;
+                            if args.len() != 2 {
+                                return Err(Diagnostic::new(
+                                    1,
+                                    "loadbinary expects an address and literal path",
+                                ));
+                            }
+                            let path = resolve_path(&args[1], origin, cwd, None)?;
+                            self.dependencies.push(SourceDependency {
+                                kind: DependencyKind::Binary,
+                                path: path.clone(),
+                                status: DependencyStatus::Failed,
+                                location: mapped.location.clone(),
+                                include_trace: mapped.trace.clone(),
+                            });
+                            let mut bytes = Vec::new();
+                            std::fs::File::open(&path)
+                                .and_then(|f| {
+                                    f.take(
+                                        (crate::syntax::MAX_BYTES - self.binary_bytes + 1) as u64,
+                                    )
                                     .read_to_end(&mut bytes)
-                            })
-                            .map_err(|e| {
-                                Diagnostic::new(1, format!("loadbinary {}: {e}", path.display()))
-                            })?;
-                        if self.binary_bytes + bytes.len() > crate::syntax::MAX_BYTES {
-                            return Err(Diagnostic::new(
-                                1,
-                                "binary dependency snapshots exceed 16 MiB",
-                            ));
-                        }
-                        Ok(bytes)
-                    })()
-                    .map_err(|e| mapped.diagnostic(e))?;
-                    self.binary_bytes += bytes.len();
-                    self.binaries.insert(self.lines.len() + 1, bytes.into());
-                }
-                if let Some(open) = text.find('(')
-                    && text[..open].trim().eq_ignore_ascii_case("include")
-                {
-                    let expand = (|| {
-                        if !text.ends_with(')') {
-                            return Err(Diagnostic::new(1, "include must end with ')'"));
-                        }
-                        let args = crate::syntax::arguments(&text[open + 1..text.len() - 1], 1)?;
-                        if args.len() != 1 {
-                            return Err(Diagnostic::new(1, "include expects one literal path"));
-                        }
-                        let mut name = args[0].as_str();
-                        if name.starts_with(['\'', '"']) {
-                            name = &name[1..name.len() - 1];
-                        }
-                        if name.is_empty() || name.contains('\0') {
-                            return Err(Diagnostic::new(1, "invalid include path"));
-                        }
-                        let mut path = PathBuf::from(name);
-                        if path.extension().is_none_or(|s| s.is_empty()) {
-                            path.set_extension("cea");
-                        }
-                        if !path.is_absolute() {
-                            path = origin
-                                .path
-                                .as_ref()
-                                .and_then(|p| p.parent())
-                                .unwrap_or(cwd)
-                                .join(path);
-                        }
-                        let path = std::fs::canonicalize(&path).map_err(|e| {
-                            Diagnostic::new(1, format!("include {}: {e}", path.display()))
-                        })?;
-                        if depth >= MAX_DEPTH {
-                            return Err(Diagnostic::new(1, "include nesting exceeds 32"));
-                        }
-                        if stack.iter().any(|p| {
-                            p.to_string_lossy()
-                                .eq_ignore_ascii_case(&path.to_string_lossy())
-                        }) {
-                            return Err(Diagnostic::new(
-                                1,
-                                format!("include cycle: {}", path.display()),
-                            ));
-                        }
-                        let mut content = String::new();
-                        std::fs::File::open(&path)
-                            .and_then(|f| {
-                                f.take((MAX_SOURCE + 1) as u64).read_to_string(&mut content)
-                            })
-                            .map_err(|e| {
+                                })
+                                .map_err(|e| {
+                                    Diagnostic::new(
+                                        1,
+                                        format!("loadbinary {}: {e}", path.display()),
+                                    )
+                                })?;
+                            if self.binary_bytes + bytes.len() > crate::syntax::MAX_BYTES {
+                                return Err(Diagnostic::new(
+                                    1,
+                                    "binary dependency snapshots exceed 16 MiB",
+                                ));
+                            }
+                            self.dependencies
+                                .last_mut()
+                                .expect("binary dependency")
+                                .status = DependencyStatus::Verified;
+                            Ok(bytes)
+                        })()
+                        .map_err(|e| mapped.diagnostic(e))?;
+                        self.binary_bytes += bytes.len();
+                        self.binaries.insert(self.lines.len() + 1, bytes.into());
+                    }
+                    if let Some(open) = text.find('(')
+                        && text[..open].trim().eq_ignore_ascii_case("include")
+                    {
+                        let expand = (|| {
+                            if !text.ends_with(')') {
+                                return Err(Diagnostic::new(1, "include must end with ')'"));
+                            }
+                            let args =
+                                crate::syntax::arguments(&text[open + 1..text.len() - 1], 1)?;
+                            if args.len() != 1 {
+                                return Err(Diagnostic::new(1, "include expects one literal path"));
+                            }
+                            let mut name = args[0].as_str();
+                            if name.starts_with(['\'', '"']) {
+                                name = &name[1..name.len() - 1];
+                            }
+                            if name.is_empty() || name.contains('\0') {
+                                return Err(Diagnostic::new(1, "invalid include path"));
+                            }
+                            let mut path = PathBuf::from(name);
+                            if path
+                                .extension()
+                                .is_none_or(|extension| extension.is_empty())
+                            {
+                                path.set_extension("cea");
+                            }
+                            if !path.is_absolute() {
+                                path = origin
+                                    .path
+                                    .as_ref()
+                                    .and_then(|p| p.parent())
+                                    .unwrap_or(cwd)
+                                    .join(path);
+                            }
+                            self.dependencies.push(SourceDependency {
+                                kind: DependencyKind::Include,
+                                path: path.clone(),
+                                status: DependencyStatus::Failed,
+                                location: mapped.location.clone(),
+                                include_trace: mapped.trace.clone(),
+                            });
+                            let path = std::fs::canonicalize(&path).map_err(|e| {
                                 Diagnostic::new(1, format!("include {}: {e}", path.display()))
                             })?;
-                        if content.len() > MAX_SOURCE {
-                            return Err(Diagnostic::new(1, "include exceeds 1 MiB"));
-                        }
-                        Ok((path, content))
-                    })()
-                    .map_err(|e| mapped.diagnostic(e))?;
-                    let (path, content) = expand;
-                    let mut nested_trace = trace.to_vec();
-                    nested_trace.push(mapped.location.clone());
-                    // Preserve an include site even for an empty file.
-                    self.text.push('\n');
-                    self.lines.push(mapped);
-                    stack.push(path.clone());
-                    self.append(
-                        &content,
-                        &SourceOrigin::file(path),
-                        cwd,
-                        &nested_trace,
-                        stack,
-                        pointer_width,
-                    )?;
-                    stack.pop();
-                    continue;
+                            if depth >= MAX_DEPTH {
+                                return Err(Diagnostic::new(1, "include nesting exceeds 32"));
+                            }
+                            if loading.stack.iter().any(|p| {
+                                p.to_string_lossy()
+                                    .eq_ignore_ascii_case(&path.to_string_lossy())
+                            }) {
+                                return Err(Diagnostic::new(
+                                    1,
+                                    format!("include cycle: {}", path.display()),
+                                ));
+                            }
+                            let mut content = String::new();
+                            std::fs::File::open(&path)
+                                .and_then(|f| {
+                                    f.take((MAX_SOURCE + 1) as u64).read_to_string(&mut content)
+                                })
+                                .map_err(|e| {
+                                    Diagnostic::new(1, format!("include {}: {e}", path.display()))
+                                })?;
+                            if content.len() > MAX_SOURCE {
+                                return Err(Diagnostic::new(1, "include exceeds 1 MiB"));
+                            }
+                            self.dependencies
+                                .last_mut()
+                                .expect("include dependency")
+                                .status = DependencyStatus::Verified;
+                            Ok((path, content))
+                        })()
+                        .map_err(|e| mapped.diagnostic(e))?;
+                        let (path, content) = expand;
+                        let mut nested_trace = trace.to_vec();
+                        nested_trace.push(mapped.location.clone());
+                        // Preserve an include site even for an empty file.
+                        self.text.push('\n');
+                        self.lines.push(mapped.clone());
+                        loading.stack.push(path.clone());
+                        let result = self.append(
+                            &content,
+                            &SourceOrigin::file(path),
+                            cwd,
+                            &nested_trace,
+                            section,
+                            loading,
+                        );
+                        loading.stack.pop();
+                        result?;
+                        return Ok(true);
+                    }
+                    Ok(false)
+                })();
+                match result {
+                    Ok(true) => continue,
+                    Ok(false) => (),
+                    Err(diagnostic) if loading.collect_errors => {
+                        loading.issues.push(SourceIssue {
+                            diagnostic,
+                            section,
+                        });
+                        // A failed fragment is not assembly text. Preserve its source site
+                        // and continue collecting independent dependency/section evidence.
+                        self.text.push('\n');
+                        self.lines.push(mapped);
+                        continue;
+                    }
+                    Err(diagnostic) => return Err(diagnostic),
                 }
             }
             self.text.push_str(text);

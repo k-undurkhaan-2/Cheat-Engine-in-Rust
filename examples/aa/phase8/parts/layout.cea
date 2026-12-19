@@ -1,0 +1,3 @@
+struct Packet
+Value: dd ?
+endstruct

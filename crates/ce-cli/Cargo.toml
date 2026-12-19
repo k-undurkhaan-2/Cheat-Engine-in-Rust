@@ -10,6 +10,7 @@ lua53 = ["ce-lua/lua53"]
 lua54 = ["ce-lua/lua54"]
 
 [dependencies]
+ce-aa.workspace = true
 ce-core.workspace = true
 ce-lua.workspace = true
 ce-native.workspace = true
@@ -21,9 +22,6 @@ tempfile.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
-
-[dev-dependencies]
-ce-aa.workspace = true
 
 [[bin]]
 name = "cer"

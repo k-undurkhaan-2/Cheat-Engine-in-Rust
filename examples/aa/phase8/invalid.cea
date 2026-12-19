@@ -1,0 +1,4 @@
+// Expected lint failure: alloc requires both a name and size.
+[ENABLE]
+alloc(missing_size)
+[DISABLE]
