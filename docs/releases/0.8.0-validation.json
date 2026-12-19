@@ -1,0 +1,444 @@
+{
+  "version": "0.8.0",
+  "status": "preparation",
+  "evidence_scope": "Validated Phase 8 implementation baseline built as 0.7.1; not the final 0.8.0 build or release assets.",
+  "publication": {
+    "status": "pending",
+    "planned_tag": "v0.8.0",
+    "prerelease": true,
+    "source_commit": null,
+    "source_tree": null,
+    "build_run": null,
+    "distribution_artifact": null,
+    "asset_sha256": null,
+    "required_build_version": "0.8.0",
+    "checklist": "docs/releases/0.8.0.md#publication-checklist"
+  },
+  "implementation_baseline": {
+    "source_commit": "d41dc903f8b12584374277802898226211a40ad5",
+    "source_tree": "0a2a9fd354c307c2f026f4785f89d4b4c64d0702",
+    "workspace_version": "0.7.1",
+    "master_run": {
+      "id": 50467124022,
+      "attempt": 1,
+      "event": "push",
+      "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50467124022",
+      "conclusion": "success"
+    },
+    "jobs": [
+      {
+        "name": "Build, lint and DLL runtime (lua53)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build controlled x64 probe",
+        "conclusion": "success"
+      },
+      {
+        "name": "Build, lint and DLL runtime (lua54)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled x64 probe (missing-export)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled x64 probe (timeout)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled x64 probe (target-exit)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled x64 probe (success)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Controlled x64 probe (load-failure)",
+        "conclusion": "success"
+      },
+      {
+        "name": "Package and compiler-free runtime",
+        "conclusion": "success"
+      },
+      {
+        "name": "benchmark",
+        "conclusion": "skipped"
+      }
+    ],
+    "architectures": {
+      "controller": "x64",
+      "lint": [
+        "x86",
+        "x64"
+      ],
+      "memory_targets": [
+        "x86",
+        "x64"
+      ],
+      "native_execution": "x64"
+    },
+    "acceptance": {
+      "lua53": {
+        "workspace_passed": 222,
+        "workspace_failed": 0,
+        "workspace_ignored_native_tests_run_separately": 30,
+        "aa_unit_tests_passed": 84,
+        "phase8_offline_cli_passed": 7,
+        "native_tests_passed_separately": 30,
+        "native_suites": {
+          "phase4": {
+            "passed": 4,
+            "artifact": "phase4-dll-lua53",
+            "verdict": "dll-lua53.json"
+          },
+          "phase5": {
+            "passed": 8,
+            "artifact": "phase5-runtime-lua53",
+            "verdict": "runtime-lua53.json"
+          },
+          "phase6": {
+            "passed": 4,
+            "artifact": "phase6-runtime-lua53",
+            "verdict": "runtime-lua53.json"
+          },
+          "phase7": {
+            "passed": 14,
+            "artifact": "phase7-runtime-lua53",
+            "verdict": "runtime-lua53.json",
+            "expected_test_names_matched": true
+          }
+        },
+        "snapshot_combinations": 12,
+        "snapshot_frames": 24,
+        "python_region_tests_passed": 5
+      },
+      "lua54": {
+        "workspace_passed": 222,
+        "workspace_failed": 0,
+        "workspace_ignored_native_tests_run_separately": 30,
+        "aa_unit_tests_passed": 84,
+        "phase8_offline_cli_passed": 7,
+        "native_tests_passed_separately": 30,
+        "native_suites": {
+          "phase4": {
+            "passed": 4,
+            "artifact": "phase4-dll-lua54",
+            "verdict": "dll-lua54.json"
+          },
+          "phase5": {
+            "passed": 8,
+            "artifact": "phase5-runtime-lua54",
+            "verdict": "runtime-lua54.json"
+          },
+          "phase6": {
+            "passed": 4,
+            "artifact": "phase6-runtime-lua54",
+            "verdict": "runtime-lua54.json"
+          },
+          "phase7": {
+            "passed": 14,
+            "artifact": "phase7-runtime-lua54",
+            "verdict": "runtime-lua54.json",
+            "expected_test_names_matched": true
+          }
+        },
+        "snapshot_combinations": 12,
+        "snapshot_frames": 24,
+        "python_region_tests_passed": 5
+      }
+    },
+    "controlled_probe_scenarios_passed": [
+      "success",
+      "load-failure",
+      "missing-export",
+      "target-exit",
+      "timeout"
+    ],
+    "package": {
+      "artifact_id": 17301318922,
+      "manifest": {
+        "version": "0.7.1",
+        "source_revision": "d41dc903f8b12584374277802898226211a40ad5",
+        "backends": [
+          "lua53",
+          "lua54"
+        ],
+        "controller_architecture": "x64",
+        "run_id": "50467124022",
+        "run_attempt": "1"
+      },
+      "files": 163,
+      "static_required_files": 57,
+      "static_pe_files": 13,
+      "downloaded_static_verdict_matches_hosted": true,
+      "runtime_verdict": {
+        "verified": true,
+        "source_revision": "d41dc903f8b12584374277802898226211a40ad5",
+        "run_id": "50467124022",
+        "lua_versions": [
+          "5.3",
+          "5.4"
+        ],
+        "spaces": true,
+        "stdio_cwd_exit": true,
+        "ctrl_c": true,
+        "missing_and_mismatched_companions": true,
+        "precompiled_dll_without_compiler": true,
+        "aa_without_compiler": true,
+        "phase7_nested_include": true,
+        "phase7_globals_clear": true,
+        "phase7_ctrl_c": true,
+        "phase71_scripts_and_native_threads": true,
+        "phase71_native_ctrl_c": true,
+        "version": "0.7.1",
+        "run_attempt": "1",
+        "extracted_archive_different_cwd": true,
+        "cer_abis": [
+          1,
+          2,
+          3
+        ],
+        "dll_modes": [
+          "isolated",
+          "inproc",
+          "injected"
+        ],
+        "adjacent_dll_dependency": true,
+        "phase8_offline": {
+          "phase8_offline_verified": true,
+          "examples": [
+            {
+              "example": "static.cea",
+              "exit_code": 0,
+              "backends_equal": true
+            },
+            {
+              "example": "dynamic.cea",
+              "exit_code": 0,
+              "backends_equal": true
+            },
+            {
+              "example": "invalid.cea",
+              "exit_code": 1,
+              "backends_equal": true
+            },
+            {
+              "example": "partial.ct",
+              "exit_code": 1,
+              "backends_equal": true
+            }
+          ]
+        }
+      },
+      "pe_fingerprints": {
+        "cer.exe": {
+          "bytes": 9079296,
+          "sha256": "f93fc28c4c5f322435a851b3ac286c45df0d105481fbb848a5b917a4922a1390"
+        },
+        "cer-lua54.exe": {
+          "bytes": 9124352,
+          "sha256": "1a191d93d5967afc8f745d603d1bb0293b15095cfd2a4983b3c9467eb76ebcfc"
+        },
+        "cer-script-host.exe": {
+          "bytes": 2665472,
+          "sha256": "9ccaf92e13d435e1fced5259602794787658cfba8c01da3981e11964ec1d0ace"
+        },
+        "cer-test-target.exe": {
+          "bytes": 229888,
+          "sha256": "ab764003acaa86f2976143dbc5d8a87d0477c89b3d55e0559ebdbd7354da6f7a"
+        },
+        "cer_injected_host.dll": {
+          "bytes": 2616320,
+          "sha256": "eea7d8bb65468869eeaa46af773c2fd87446c1e25c1338fee0bc31b6f514fba9"
+        },
+        "examples/dll/bin/ordinary.dll": {
+          "bytes": 109056,
+          "sha256": "746063482eb99922a6dd32a54a723dd49c57a017c5d13eb2d76398481af0eb73"
+        },
+        "examples/dll/bin/cer-v1.dll": {
+          "bytes": 124416,
+          "sha256": "d97c3c48b553eed24730536c8fc3a4d1ce5935e69291f34f3d8669c6bd449d9f"
+        },
+        "examples/dll/bin/cer-v2.dll": {
+          "bytes": 124416,
+          "sha256": "efbe1ba90e8d38d67edb7010488d79a675a0af1eb528f4184d859bd158496e51"
+        },
+        "examples/dll/bin/cer-v3.dll": {
+          "bytes": 124416,
+          "sha256": "0afe08799030a81606912dc09891af79191a1d66b9fd54acadaab03ebb44f027"
+        },
+        "examples/dll/bin/regions.dll": {
+          "bytes": 128000,
+          "sha256": "71d9268ba2a05f983392c9eab8e845c76266e8487f3e28d378957c60a223026b"
+        },
+        "examples/dll/bin/dependency.dll": {
+          "bytes": 103424,
+          "sha256": "f6d26a897360e410ff6eaad80b82fc3faa1ce30625cfeef3f6121976ecc89b3c"
+        },
+        "examples/dll/bin/dependent.dll": {
+          "bytes": 103936,
+          "sha256": "c8cb2c22b3978a990a523123e7b59098cd10e41835fa9b5ea49dab81e8cecfe5"
+        },
+        "examples/dll/bin/aa_fixture.dll": {
+          "bytes": 104448,
+          "sha256": "c5e2508383b3a8b07fccc2d33e2e0226ca1e472778a8a1be8e33ded833b48722"
+        }
+      }
+    },
+    "performance": {
+      "run_id": 50457407219,
+      "attempt": 1,
+      "event": "pull_request",
+      "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50457407219",
+      "source_commit": "3f67a747e0d707b9bd780600b2ab833b7e516e02",
+      "source_tree": "0a2a9fd354c307c2f026f4785f89d4b4c64d0702",
+      "matches_implementation_tree": true,
+      "scenario_size_cells": 15,
+      "summary": {
+        "elapsed_above_ten_percent": [],
+        "matching_above_ten_percent": [],
+        "baseline_revision": "4cf6246270ce5eccd7f640a8d5cd0abbf2b3ce4e",
+        "current_revision": "3f67a747e0d707b9bd780600b2ab833b7e516e02",
+        "github_run_id": "50457407219"
+      }
+    },
+    "downloaded_artifacts": [
+      {
+        "id": 17298710376,
+        "name": "phase3-benchmarks",
+        "run_id": 50457407219,
+        "sha256": "1b79d642b1f404e99959159f8e409e2fbd1117d997cda4a76fba49fae08a5067",
+        "archive_digest_verified": true,
+        "bytes": 19736
+      },
+      {
+        "id": 17301318922,
+        "name": "cer-windows-x64",
+        "run_id": 50467124022,
+        "sha256": "f750f289b6b5ce60785c56bb149bf2aa5f4e80706ad4bf13f2382a3b9e87d7e5",
+        "archive_digest_verified": true,
+        "bytes": 9743092
+      },
+      {
+        "id": 17301548340,
+        "name": "phase4-dll-lua53",
+        "run_id": 50467124022,
+        "sha256": "70766bd386cf1d4902756400bb5fae9d284c972cedffca8cb5a40e97ade8a33c",
+        "archive_digest_verified": true,
+        "bytes": 768
+      },
+      {
+        "id": 17302025150,
+        "name": "phase4-dll-lua54",
+        "run_id": 50467124022,
+        "sha256": "ac192a890c956ab65b489c792cbdc8576ab712beda16cd28db2ce0c1774f5bfe",
+        "archive_digest_verified": true,
+        "bytes": 769
+      },
+      {
+        "id": 17301509020,
+        "name": "phase4-package-evidence",
+        "run_id": 50467124022,
+        "sha256": "6643dd18ccf8c23c6b5f76dd8a1bee56e58c72589b9d6afdcfbc152f17310e7f",
+        "archive_digest_verified": true,
+        "bytes": 4299
+      },
+      {
+        "id": 17300704001,
+        "name": "phase4-probe-load-failure",
+        "run_id": 50467124022,
+        "sha256": "ae0270323b27a5588feb3f34857168773d4512e1bb626c027f0d175fb6240e72",
+        "archive_digest_verified": true,
+        "bytes": 628
+      },
+      {
+        "id": 17301042950,
+        "name": "phase4-probe-missing-export",
+        "run_id": 50467124022,
+        "sha256": "cd6f99a0d72f714a0fa2667311706fa9f69b4cf20d83807294e3068c372ba651",
+        "archive_digest_verified": true,
+        "bytes": 526
+      },
+      {
+        "id": 17301003051,
+        "name": "phase4-probe-success",
+        "run_id": 50467124022,
+        "sha256": "f30dbaffee0f048fd50a9f21b739842ba292750c01d01d7a76abb94e91e2e9da",
+        "archive_digest_verified": true,
+        "bytes": 519
+      },
+      {
+        "id": 17301158438,
+        "name": "phase4-probe-target-exit",
+        "run_id": 50467124022,
+        "sha256": "800ba2061e2cf0b76e39b968828a3f8c73e2aa1aa19839144045cc93ba99ae11",
+        "archive_digest_verified": true,
+        "bytes": 498
+      },
+      {
+        "id": 17301183893,
+        "name": "phase4-probe-timeout",
+        "run_id": 50467124022,
+        "sha256": "ae42b7aa578ce2c94f8c45b54cddb663d4e74ff3a672ce74c559c1f5ff68b891",
+        "archive_digest_verified": true,
+        "bytes": 531
+      },
+      {
+        "id": 17301811648,
+        "name": "phase5-runtime-lua53",
+        "run_id": 50467124022,
+        "sha256": "c45dbac002776a24de7110e906517e8ae5e14c12b380db2a786192b8536f71e0",
+        "archive_digest_verified": true,
+        "bytes": 981
+      },
+      {
+        "id": 17301154691,
+        "name": "phase5-runtime-lua54",
+        "run_id": 50467124022,
+        "sha256": "b475a9abe37377dd231fb32a16d795c040d9d91f36a925559fc85220fda2a401",
+        "archive_digest_verified": true,
+        "bytes": 979
+      },
+      {
+        "id": 17301737324,
+        "name": "phase6-runtime-lua53",
+        "run_id": 50467124022,
+        "sha256": "d656888164d6d80ba7f9c9084a15707a6e651194bde91828b7188f03e02d56db",
+        "archive_digest_verified": true,
+        "bytes": 819
+      },
+      {
+        "id": 17301158955,
+        "name": "phase6-runtime-lua54",
+        "run_id": 50467124022,
+        "sha256": "6c9f62af74bd30e978b702bb6e582892a15cb988e215100311b0d7110aea971b",
+        "archive_digest_verified": true,
+        "bytes": 818
+      },
+      {
+        "id": 17301737467,
+        "name": "phase7-runtime-lua53",
+        "run_id": 50467124022,
+        "sha256": "4da6e3f3746946b490f7d785d8d6dff2afc1e7fd4634299f15848c3fb376cb3b",
+        "archive_digest_verified": true,
+        "bytes": 1753
+      },
+      {
+        "id": 17301926029,
+        "name": "phase7-runtime-lua54",
+        "run_id": 50467124022,
+        "sha256": "df45ef38b7816bc0a8fa14ec8d97336a17a0393b49d923d190e42d1c41496a44",
+        "archive_digest_verified": true,
+        "bytes": 1750
+      }
+    ]
+  },
+  "validation_limits": [
+    "Native acceptance ran on GitHub-hosted Windows Server 2025, not clean installations of every supported desktop OS.",
+    "Local verification uses static inspection, builds, unit/mock tests and offline lint; native DLL/injection/generated-code acceptance remains hosted.",
+    "No performance comparison against Cheat Engine is claimed.",
+    "The final 0.8.0 build needs its own successful hosted evidence and artifact identities before publication."
+  ]
+}

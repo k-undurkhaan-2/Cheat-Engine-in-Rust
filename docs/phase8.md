@@ -124,5 +124,7 @@ acceptance remains restricted to GitHub-hosted Windows fixtures.
 only the packaged offline comparison, without the native acceptance scenarios.
 `--static-only` keeps its original meaning and executes no binaries.
 
-This increment retains workspace version 0.7.1, CER ABI V1–V3, the CT format and
-existing `aa check`/activation behavior. It is not a new release announcement.
+The workspace version is 0.8.0 for the planned pre-release. CER ABI V1–V3,
+CallSpec V1, the CT format and existing `aa check`/activation behavior remain
+compatible. See the [0.8.0 release preparation record](releases/0.8.0.md) for
+verified implementation evidence and the remaining publication steps.
