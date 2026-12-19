@@ -19,6 +19,17 @@ See [Phase 7 Auto Assembler compatibility](docs/phase7.md),
 [AA compatibility list](docs/aa-compatibility.md), and the
 [recorded acceptance results](#release-validation).
 
+## Phase 8 development: offline compatibility precheck
+
+`cer aa lint script.cea` and `cer table lint table.CT` inspect static structure,
+known unsupported constructs and file dependencies without attaching or executing
+scripts. Both default to x64 and accept `--arch x86|x64|both`. Startup `--json`
+produces a machine-readable report; only definite errors return exit code 1.
+Lua and runtime-dependent behavior remain explicitly unverified. Existing
+`aa check` retains its Lua execution and DLL-loading behavior.
+See [Phase 8 usage and report limits](docs/phase8.md). This development increment
+retains version 0.7.1 and does not describe a new published release.
+
 ## Version 0.7.1 pre-release
 
 `0.7.1` adds target architecture blocks, packed structure definitions, inline Lua

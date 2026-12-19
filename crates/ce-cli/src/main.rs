@@ -1,6 +1,7 @@
 mod aa;
 mod benchmark;
 mod dll;
+mod lint;
 mod lua_backend;
 mod pointers;
 mod snapshots;
@@ -192,6 +193,8 @@ enum Action {
 }
 #[derive(Subcommand)]
 enum TableAction {
+    /// Inspect a CT file without loading it into the session or running its scripts.
+    Lint(lint::Arguments),
     Move {
         id: u32,
         #[arg(long)]
@@ -397,6 +400,9 @@ impl Session {
         })
     }
     fn execute(&mut self, action: Action) -> Result<Value> {
+        if let Some(report) = lint::report(&action) {
+            return Ok(json!(report));
+        }
         if self.job.as_ref().is_none_or(|j| j.handle.is_finished())
             && let Some(context) = &self.context
         {
@@ -631,6 +637,9 @@ impl Session {
     fn table(&mut self, action: TableAction) -> Result<Value> {
         let context = self.context()?;
         match action {
+            TableAction::Lint(_) => {
+                unreachable!("offline lint is dispatched before table session access")
+            }
             TableAction::Load { file } => {
                 self.stop()?;
                 let table = CheatTable::load(file)?;
@@ -829,8 +838,11 @@ fn error_value(error: &Error) -> Value {
         json!({"error":error.to_string()})
     }
 }
-fn run() -> Result<()> {
+fn run() -> Result<i32> {
     let args = Args::parse();
+    if let Err(error) = lint::validate(&args) {
+        error.exit();
+    }
     if let Some(code) =
         lua_backend::dispatch(args.lua_version.as_deref(), args.lua_dispatched.as_deref())?
     {
@@ -878,26 +890,31 @@ fn run() -> Result<()> {
                 continue;
             }
             match execute_line(&mut session, &line, json_output) {
-                Ok(true) => break,
-                Ok(false) => (),
+                Ok(outcome) if outcome.quit => break,
+                Ok(_) => (),
                 Err(error) => emit(&error_value(&error), json_output),
             }
         }
     }
     result
 }
-fn drive(session: &mut Session, args: Args) -> Result<()> {
+fn drive(session: &mut Session, args: Args) -> Result<i32> {
     if let Some(pid) = args.pid {
         session.attach(pid)?;
     }
     if let Some(command) = args.command {
-        emit(&session.execute(command)?, args.json);
+        let offline = lint::is_command(&command);
+        let value = session.execute(command)?;
+        emit(&value, args.json);
+        if offline {
+            return Ok(i32::from(lint::failed(&value)));
+        }
         // A one-shot CLI invocation cannot leave a managed job behind. Drain a
         // background job before exit; REPL/batch sessions retain jobs/wait/stop.
         if session.job.is_some() {
             emit(&session.finish()?, args.json);
         }
-        return Ok(());
+        return Ok(0);
     }
     if let Some(path) = args.commands {
         for (index, line) in std::fs::read_to_string(path)?.lines().enumerate() {
@@ -905,7 +922,7 @@ fn drive(session: &mut Session, args: Args) -> Result<()> {
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-            let quit = execute_line(session, line, args.json).map_err(|e| {
+            let outcome = execute_line(session, line, args.json).map_err(|e| {
                 let message = invalid(format!("batch line {}: {e}", index + 1));
                 if let Error::ScriptOutput { logs, .. } = e {
                     Error::ScriptOutput {
@@ -916,11 +933,14 @@ fn drive(session: &mut Session, args: Args) -> Result<()> {
                     message
                 }
             })?;
-            if quit {
+            if outcome.lint_failed {
+                return Ok(1);
+            }
+            if outcome.quit {
                 break;
             }
         }
-        return Ok(());
+        return Ok(0);
     }
     session.interactive = true;
     let stdin = std::io::stdin();
@@ -939,15 +959,15 @@ fn drive(session: &mut Session, args: Args) -> Result<()> {
         }
         let result = execute_line(session, &line, args.json);
         match result {
-            Ok(quit) => {
-                if quit {
+            Ok(outcome) => {
+                if outcome.quit {
                     break;
                 }
             }
             Err(error) => emit(&error_value(&error), args.json),
         }
     }
-    Ok(())
+    Ok(0)
 }
 enum SessionCommand {
     Execute { pid: Option<u32>, action: Action },
@@ -984,6 +1004,7 @@ fn parse_command(line: &str) -> Result<SessionCommand> {
             "--json, --commands and --lua-version are startup options; pass them when starting cer",
         ));
     }
+    lint::validate(&args).map_err(|error| invalid(error.to_string()))?;
     match (args.pid, args.command) {
         (pid, Some(action)) => Ok(SessionCommand::Execute { pid, action }),
         (Some(pid), None) => Ok(SessionCommand::Execute {
@@ -993,16 +1014,25 @@ fn parse_command(line: &str) -> Result<SessionCommand> {
         (None, None) => Err(invalid("missing command; use --help to list commands")),
     }
 }
-fn execute_line(session: &mut Session, line: &str, json_output: bool) -> Result<bool> {
+#[derive(Default)]
+struct LineOutcome {
+    quit: bool,
+    lint_failed: bool,
+}
+fn execute_line(session: &mut Session, line: &str, json_output: bool) -> Result<LineOutcome> {
     match parse_command(line)? {
         SessionCommand::Execute { pid, action } => {
+            let offline = lint::is_command(&action);
             if let Some(pid) = pid {
                 session.attach(pid)?;
             }
             let value = session.execute(action)?;
             let quit = value.get("quit") == Some(&Value::Bool(true));
             emit(&value, json_output);
-            Ok(quit)
+            Ok(LineOutcome {
+                quit,
+                lint_failed: offline && lint::failed(&value),
+            })
         }
         SessionCommand::Display { field, text } => {
             if json_output {
@@ -1010,14 +1040,18 @@ fn execute_line(session: &mut Session, line: &str, json_output: bool) -> Result<
             } else {
                 print!("{text}");
             }
-            Ok(false)
+            Ok(LineOutcome::default())
         }
     }
 }
 fn main() {
-    if let Err(error) = run() {
-        eprintln!("{}", error_value(&error));
-        std::process::exit(1);
+    match run() {
+        Ok(0) => (),
+        Ok(code) => std::process::exit(code),
+        Err(error) => {
+            eprintln!("{}", error_value(&error));
+            std::process::exit(1);
+        }
     }
 }
 

@@ -1,5 +1,11 @@
 # Auto Assembler compatibility
 
+For offline structure and dependency checks, use `cer aa lint <file>` or
+`cer table lint <file>`, optionally with `--arch x86|x64|both` (default x64).
+These commands never execute Lua or load libraries. They report unverified
+dynamic content and do not prove that target-dependent assembly will succeed.
+See [Phase 8](phase8.md) for the checked subset and JSON/exit-status contract.
+
 The Rust frontend supports the following bounded subset of CE syntax. AsmTK
 `1261a46fabb0b353be1f52ff77b0245aa9c170f4` and AsmJit
 `c5e044a02494a0f01c2399940b7cd50e59880d67` are statically embedded. The native bridge

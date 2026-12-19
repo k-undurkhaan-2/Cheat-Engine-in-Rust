@@ -1,0 +1,8 @@
+// Offline example: no target is needed to lint this source.
+include(parts/layout)
+[ENABLE]
+alloc(packet,Packet_size)
+packet:
+dd 2A
+[DISABLE]
+dealloc(packet)

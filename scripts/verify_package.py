@@ -20,7 +20,7 @@ def verify_static(package):
     """Inspect package contents and PE imports without launching any executable."""
     root = Path(package).resolve()
     required = ["cer.exe", "cer-lua54.exe", "cer-script-host.exe", "cer-test-target.exe",
-                "cer_injected_host.dll", "docs/phase5.md", "docs/phase6.md", "docs/phase7.md", "docs/aa-compatibility.md",
+                "cer_injected_host.dll", "docs/phase5.md", "docs/phase6.md", "docs/phase7.md", "docs/phase8.md", "docs/aa-compatibility.md",
                 "licenses/AsmTK-LICENSE.md", "licenses/AsmJit-LICENSE.md", "licenses/assembler-provenance.md",
                 "examples/aa/code-cave.cea", "examples/aa/mixed.ct", "examples/aa/mixed.lua",
                 "sdk/cer.hpp", "docs/phase4.md", "docs/dll-calls.md",
@@ -30,6 +30,8 @@ def verify_static(package):
                  ("shared.cea", "reassemble.cea", "shared.lua", "compatibility.ct", "parts/entry.cea",
                   "parts/restore.cea", "parts/shared.cea", "parts/code/body.cea")]
     required += ["manifest.json", "docs/releases/0.7.1.md"]
+    required += ["examples/aa/phase8/" + name for name in
+                 ("static.cea", "dynamic.cea", "invalid.cea", "partial.ct", "parts/layout.cea")]
     required += ["examples/aa/phase7/v0.7.1/" + name for name in
                  ("data.cea", "native.cea", "data.lua", "native.lua", "compatibility.ct",
                   "parts/schema.cea", "parts/data-enable.cea", "parts/data-disable.cea",
@@ -127,6 +129,40 @@ def ctrlc_worker(exe, pid, directory, version):
         child.wait()
 
 
+def verify_offline_lint(package):
+    """Execute only offline lint; compare the two packaged Lua backends exactly."""
+    root = Path(package).resolve()
+    environment = os.environ.copy()
+    environment["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
+    for key in ("VCINSTALLDIR", "INCLUDE", "LIB"):
+        environment.pop(key, None)
+    results = []
+    with tempfile.TemporaryDirectory(prefix="cer offline lint cwd ") as cwd:
+        for name, errors, complete in (("static.cea", False, True),
+                                       ("dynamic.cea", False, False),
+                                       ("invalid.cea", True, False),
+                                       ("partial.ct", True, False)):
+            reports = []
+            for binary in ("cer.exe", "cer-lua54.exe"):
+                command = [str(root / binary), "--json",
+                           "table" if name.endswith(".ct") else "aa", "lint",
+                           str(root / "examples/aa/phase8" / name), "--arch", "both"]
+                result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True,
+                                        text=True, encoding="utf-8", timeout=30)
+                assert result.returncode == int(errors), (command, result.stdout, result.stderr)
+                assert not result.stderr, (command, result.stderr)
+                assert len(result.stdout.splitlines()) == 1, result.stdout
+                report = json.loads(result.stdout)
+                assert report["has_errors"] == errors, report
+                assert report["analysis_complete"] == complete, report
+                assert report["runtime_validation"] == "not_performed", report
+                assert [a["architecture"] for a in report["architectures"]] == ["x86", "x64"]
+                reports.append(report)
+            assert reports[0] == reports[1], (name, reports)
+            results.append({"example": name, "exit_code": int(errors), "backends_equal": True})
+    return {"phase8_offline_verified": True, "examples": results}
+
+
 def main(package):
     package = Path(package).resolve()
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8-sig"))
@@ -143,6 +179,7 @@ def main(package):
                     output.write(source, source.relative_to(package))
         with zipfile.ZipFile(archive) as source:
             source.extractall(root)
+        offline_lint = verify_offline_lint(root)
         exe = root / "cer.exe"
 
         def run(*args, stdin=None, check=True, env=None):
@@ -316,7 +353,7 @@ def main(package):
         assert wrong.returncode != 0 and "mismatch" in wrong.stderr.lower()
         wrong_version = run("--lua-version", "5.3", "--lua-dispatched", "999:5.3", "--json", "runtime", check=False)
         assert wrong_version.returncode != 0 and "mismatch" in wrong_version.stderr.lower()
-    print(json.dumps({"verified": True, "source_revision": os.environ.get("GITHUB_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"), "lua_versions": ["5.3", "5.4"], "spaces": True, "stdio_cwd_exit": True, "ctrl_c": True, "missing_and_mismatched_companions": True, "precompiled_dll_without_compiler": True, "aa_without_compiler": True, "phase7_nested_include": True, "phase7_globals_clear": True, "phase7_ctrl_c": True, "phase71_scripts_and_native_threads": True, "phase71_native_ctrl_c": True, "version": manifest["version"], "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "extracted_archive_different_cwd": True, "cer_abis": [1, 2, 3], "dll_modes": ["isolated", "inproc", "injected"], "adjacent_dll_dependency": True}))
+    print(json.dumps({"verified": True, "source_revision": os.environ.get("GITHUB_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"), "lua_versions": ["5.3", "5.4"], "spaces": True, "stdio_cwd_exit": True, "ctrl_c": True, "missing_and_mismatched_companions": True, "precompiled_dll_without_compiler": True, "aa_without_compiler": True, "phase7_nested_include": True, "phase7_globals_clear": True, "phase7_ctrl_c": True, "phase71_scripts_and_native_threads": True, "phase71_native_ctrl_c": True, "version": manifest["version"], "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "extracted_archive_different_cwd": True, "cer_abis": [1, 2, 3], "dll_modes": ["isolated", "inproc", "injected"], "adjacent_dll_dependency": True, "phase8_offline": offline_lint}))
 
 
 def aa_ctrlc_worker(exe, pid, directory, version, source):
@@ -346,9 +383,13 @@ if __name__ == "__main__":
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("package", nargs="?", default="target/dist/cer")
-        parser.add_argument("--static-only", action="store_true", help="inspect contents and PE imports; do not execute binaries")
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--static-only", action="store_true", help="inspect contents and PE imports; do not execute binaries")
+        mode.add_argument("--offline-lint-only", action="store_true", help="run only offline Phase 8 lint and compare packaged backends")
         args = parser.parse_args()
         if args.static_only:
             verify_static(args.package)
+        elif args.offline_lint_only:
+            print(json.dumps(verify_offline_lint(args.package)))
         else:
             main(args.package)

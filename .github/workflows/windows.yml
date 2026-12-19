@@ -35,7 +35,7 @@ jobs:
         run: cargo build --locked -p ce-cli --bin cer-test-target --target i686-pc-windows-msvc
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets --no-default-features --features ce-cli/${{ matrix.lua }},ce-lua/${{ matrix.lua }} -- -D warnings
-      - name: Test
+      - name: Test workspace including Phase 8 offline acceptance
         run: cargo test --locked --workspace --no-default-features --features ce-cli/${{ matrix.lua }},ce-lua/${{ matrix.lua }}
       - name: Build precompiled DLL fixtures
         id: dll-fixtures

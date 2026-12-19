@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    /// Inspect static compatibility and dependencies without attaching or executing scripts.
+    Lint(lint::Arguments),
     Check {
         file: PathBuf,
     },
@@ -44,6 +46,7 @@ pub(crate) fn execute(session: &mut Session, action: Action) -> Result<Value> {
     let lua = session.lua.clone().ok_or_else(|| invalid("attach first"))?;
     context.cancel.reset();
     match action {
+        Action::Lint(_) => unreachable!("offline lint is dispatched before AA session access"),
         Action::Executions => Ok(json!(
             lua.lock()
                 .map_err(|_| invalid("Lua lock"))?

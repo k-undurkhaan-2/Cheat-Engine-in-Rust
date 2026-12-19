@@ -2,6 +2,11 @@
 
 ## Cheat Tables
 
+`cer table lint <file>` checks a separate CT definition without changing the
+current session table or executing its scripts. It reports known unsupported
+entries and analyzes each AA script, with dynamic Lua explicitly unverified.
+See [offline lint](phase8.md) for architecture selection and analysis limits.
+
 The supported format is a UTF-8 XML `.CT` document with a `CheatTable` root and
 unique numeric entry IDs. Supported value entries are Byte, 2/4/8 Bytes, Float,
 Double, String (UTF-8 or UTF-16LE), and Array of byte. Signed integer display,

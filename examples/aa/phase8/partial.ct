@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CheatTable CheatEngineTableVersion="45">
+  <CheatEntries>
+    <CheatEntry>
+      <ID>1</ID><Description>"Missing dependency; disable is still inspected"</Description>
+      <VariableType>Auto Assembler Script</VariableType>
+      <AssemblerScript><![CDATA[[ENABLE]
+include(intentionally-missing)
+[DISABLE]
+alloc(missing_size)
+]]></AssemblerScript>
+    </CheatEntry>
+    <CheatEntry>
+      <ID>2</ID><Description>"Independent supported entry"</Description>
+      <VariableType>Auto Assembler Script</VariableType>
+      <AssemblerScript><![CDATA[include(parts/layout)
+[ENABLE]
+alloc(packet,Packet_size)
+[DISABLE]
+dealloc(packet)
+]]></AssemblerScript>
+    </CheatEntry>
+  </CheatEntries>
+</CheatTable>

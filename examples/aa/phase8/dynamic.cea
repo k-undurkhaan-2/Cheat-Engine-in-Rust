@@ -1,0 +1,7 @@
+// Lint reports unverified Lua without evaluating this deliberately failing block.
+[ENABLE]
+{$lua}
+error('This example is for offline lint only')
+return 'generated_symbol:\ndd 2A'
+{$asm}
+[DISABLE]
