@@ -260,7 +260,9 @@ fn parse_bytes(text: &str) -> Result<Vec<u8>> {
         ));
     }
     Ok(text
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|p| {
             u8::from_str_radix(std::str::from_utf8(p).expect("ASCII hex"), 16).expect("hex byte")
         })
@@ -392,9 +394,19 @@ pub fn byte_text(bytes: &[u8]) -> String {
 
 enum Reader<'a> {
     Live(&'a dyn MemoryAccess),
-    Bytes { bytes: &'a [u8], base: u64 },
-    File { file: File, base: u64, length: u64 },
-    Snapshot { reader: SnapshotReader, frame: u64 },
+    Bytes {
+        bytes: &'a [u8],
+        base: u64,
+    },
+    File {
+        file: File,
+        base: u64,
+        length: u64,
+    },
+    Snapshot {
+        reader: Box<SnapshotReader>,
+        frame: u64,
+    },
 }
 impl Reader<'_> {
     fn finite(&self) -> bool {
@@ -606,7 +618,7 @@ fn prepare<'a>(
                 .map_err(address_error)?;
             (
                 Reader::Snapshot {
-                    reader,
+                    reader: Box::new(reader),
                     frame: *frame,
                 },
                 arch,
