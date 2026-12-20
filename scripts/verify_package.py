@@ -221,7 +221,12 @@ def main(package):
         exe = root / "cer.exe"
 
         def run(*args, stdin=None, check=True, env=None):
-            result = subprocess.run([str(exe), *map(str, args)], input=stdin, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+            command = [str(exe), *map(str, args)]
+            try:
+                result = subprocess.run(command, input=stdin, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+            except subprocess.TimeoutExpired as error:
+                raise AssertionError({"command": command, "stdin": stdin,
+                                      "stdout": error.stdout, "stderr": error.stderr}) from error
             if check:
                 assert result.returncode == 0, (args, result.stdout, result.stderr)
             return result
