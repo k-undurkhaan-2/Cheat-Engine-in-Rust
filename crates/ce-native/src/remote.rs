@@ -18,6 +18,7 @@ use windows_sys::Win32::{
         Memory::{
             MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAllocEx, VirtualFreeEx,
         },
+        ProcessStatus::K32GetModuleFileNameExW,
         SystemServices::PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY,
         Threading::*,
     },
@@ -288,6 +289,9 @@ impl Remote {
     }
     // Intentionally no allocation-freeing Drop: a timed-out thread may still use them.
     // The prototype always terminates/reaps its own target on every error instead.
+    pub(crate) fn module_path(&self, base: u64) -> Result<PathBuf> {
+        query_module_path(self.process.0, base)
+    }
     pub fn modules(&self) -> Result<Vec<Module>> {
         let started = Instant::now();
         let snapshot = loop {
@@ -344,6 +348,28 @@ impl Remote {
             self.read(address, length)
         })
     }
+}
+fn query_module_path(process: HANDLE, base: u64) -> Result<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+
+    let mut path = vec![0u16; 32768];
+    let length = unsafe {
+        K32GetModuleFileNameExW(
+            process,
+            base as *mut c_void,
+            path.as_mut_ptr(),
+            path.len() as u32,
+        )
+    } as usize;
+    if length == 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    if length >= path.len() {
+        return Err(invalid("target module path was truncated"));
+    }
+    Ok(PathBuf::from(std::ffi::OsString::from_wide(
+        &path[..length],
+    )))
 }
 fn wide(bytes: &[u16]) -> String {
     String::from_utf16_lossy(&bytes[..bytes.iter().position(|v| *v == 0).unwrap_or(bytes.len())])
@@ -541,6 +567,19 @@ fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn queried_module_path_matches_current_image_without_loading_code() {
+        let base = unsafe {
+            windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null())
+        } as u64;
+        assert_ne!(base, 0);
+        let path = query_module_path(unsafe { GetCurrentProcess() }, base).unwrap();
+        assert_eq!(
+            path.canonicalize().unwrap(),
+            std::env::current_exe().unwrap().canonicalize().unwrap()
+        );
+    }
+
     fn image(forwarder: Option<&str>) -> Vec<u8> {
         let mut b = vec![0u8; 1024];
         b[..2].copy_from_slice(b"MZ");
