@@ -132,14 +132,7 @@ impl State {
     }
     fn finish_loader(&mut self) -> Result<()> {
         let code = self.remote.exit_code(self.thread.as_ref().unwrap())?;
-        let mut modules = self.remote.modules()?;
-        // Some Toolhelp snapshots replace non-ANSI path characters even in the
-        // wide entry. Query each candidate's Unicode image path before matching.
-        for module in &mut modules {
-            if module.name.eq_ignore_ascii_case("cer_injected_host.dll") {
-                module.path = self.remote.module_path(module.base)?;
-            }
-        }
+        let modules = self.remote.modules()?;
         let module = modules.iter().find(|m| same_path(&m.path, &self.host));
         if code == 0 {
             // Thread results truncate HMODULE to DWORD. Never decrement a possibly

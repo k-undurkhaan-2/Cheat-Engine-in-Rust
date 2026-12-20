@@ -289,7 +289,7 @@ impl Remote {
     }
     // Intentionally no allocation-freeing Drop: a timed-out thread may still use them.
     // The prototype always terminates/reaps its own target on every error instead.
-    pub(crate) fn module_path(&self, base: u64) -> Result<PathBuf> {
+    fn module_path(&self, base: u64) -> Result<PathBuf> {
         query_module_path(self.process.0, base)
     }
     pub fn modules(&self) -> Result<Vec<Module>> {
@@ -315,9 +315,15 @@ impl Remote {
         }
         let mut modules = Vec::new();
         loop {
+            // Some Toolhelp snapshots replace non-ANSI path characters even
+            // in wide entries. Preserve the Unicode image path for all users,
+            // including injected-host identity and AA library reuse/exports.
+            let path = self
+                .module_path(entry.modBaseAddr as u64)
+                .unwrap_or_else(|_| PathBuf::from(wide(&entry.szExePath)));
             modules.push(Module {
                 name: wide(&entry.szModule),
-                path: PathBuf::from(wide(&entry.szExePath)),
+                path,
                 base: entry.modBaseAddr as u64,
                 size: entry.modBaseSize,
             });
