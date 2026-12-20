@@ -19,7 +19,7 @@ import threading
 def verify_static(package):
     """Inspect package contents and PE imports without launching any executable."""
     root = Path(package).resolve()
-    required = ["cer.exe", "cer-lua54.exe", "cer-script-host.exe", "cer-test-target.exe",
+    required = ["README.md", "LICENSE", "cer.exe", "cer-lua54.exe", "cer-script-host.exe", "cer-test-target.exe",
                 "cer_injected_host.dll", "docs/phase5.md", "docs/phase6.md", "docs/phase7.md", "docs/phase8.md", "docs/aa-compatibility.md",
                 "licenses/AsmTK-LICENSE.md", "licenses/AsmJit-LICENSE.md", "licenses/assembler-provenance.md",
                 "examples/aa/code-cave.cea", "examples/aa/mixed.ct", "examples/aa/mixed.lua",
