@@ -133,6 +133,7 @@ dependencies = [
 name = "ce-core"
 version = "0.8.0"
 dependencies = [
+ "iced-x86",
  "serde",
  "serde_json",
  "sha2",
