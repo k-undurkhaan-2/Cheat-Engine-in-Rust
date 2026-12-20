@@ -1,0 +1,6 @@
+[
+  "cli_inspection_preserves_scan_table_and_background_script_x86_x64",
+  "live_bitness_access_metadata_and_page_boundaries_x86_x64",
+  "lua_queries_and_snapshot_capture_readback_x86_x64",
+  "target_exit_and_cancel_leave_inspection_without_target_mutation"
+]

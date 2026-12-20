@@ -35,7 +35,7 @@ jobs:
         run: cargo build --locked -p ce-cli --bin cer-test-target --target i686-pc-windows-msvc
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets --no-default-features --features ce-cli/${{ matrix.lua }},ce-lua/${{ matrix.lua }} -- -D warnings
-      - name: Test workspace including Phase 8 offline acceptance
+      - name: Test workspace including Phase 8 and 9 offline acceptance
         run: cargo test --locked --workspace --no-default-features --features ce-cli/${{ matrix.lua }},ce-lua/${{ matrix.lua }}
       - name: Build precompiled DLL fixtures
         id: dll-fixtures
@@ -86,6 +86,20 @@ jobs:
           path: |
             target/phase7/runtime-*.log
             target/phase7/runtime-*.json
+          if-no-files-found: warn
+      - name: Run phase 9 read-only memory acceptance
+        if: ${{ !cancelled() && steps.dll-fixtures.outcome == 'success' }}
+        timeout-minutes: 8
+        shell: pwsh
+        run: ./scripts/verify-phase9.ps1 -Backend ${{ matrix.lua }}
+      - name: Preserve phase 9 runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase9-runtime-${{ matrix.lua }}
+          path: |
+            target/phase9/runtime-*.log
+            target/phase9/runtime-*.json
           if-no-files-found: warn
       - name: Preserve DLL runtime evidence
         if: always()
