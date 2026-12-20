@@ -20,7 +20,28 @@ See [Phase 8 offline compatibility precheck](docs/phase8.md),
 [AA compatibility list](docs/aa-compatibility.md), and the
 [recorded acceptance results](#release-validation).
 
-## Version 0.8.0 pre-release
+## Version 0.9.0 preparation
+
+Read-only `memory dump`, `memory disasm` and `memory instruction` commands connect
+scan addresses to hexadecimal/ASCII views and x86/x64 static instruction details.
+CLI, REPL, command files and both Lua backends share live process, raw bytes/file
+and V1–V3 snapshot readers. Missing coverage and unreadable bytes remain distinct,
+and decoding never crosses gaps. High addresses are hexadecimal strings in
+structured reports.
+
+```text
+cer memory dump --bytes "48 89 C0 66 0F EF C0 C3" --arch x64 --base 1000 --length 8
+cer --json memory disasm --file examples/memory/sample.bin --arch x64 --base 1000
+cer memory instruction application.exe+1200 --snapshot captures/run
+```
+
+The workspace and all six crates use `0.9.0`. See [Phase 9](docs/phase9.md),
+[memory examples](examples/memory/README.md), [release preparation](docs/releases/0.9.0.md)
+and the [0.9.0 validation index](docs/releases/0.9.0-validation.json). Merge and
+publication require separate approval. Existing snapshot/CT formats, CER ABI
+V1–V3 and CallSpec V1 remain compatible.
+
+## Retained Phase 8 offline lint
 
 `cer aa lint script.cea` and `cer table lint table.CT` inspect static structure,
 known unsupported constructs and file dependencies without attaching or executing
@@ -40,10 +61,6 @@ cer --json table lint examples/aa/phase8/partial.ct --arch both
 The partial CT example intentionally exits with code 1. Exit 0 means no definite
 error in the checked subset, not successful runtime activation. See
 [Phase 8 usage and report limits](docs/phase8.md).
-
-The workspace and all six crates use `0.8.0`. See the
-[0.8.0 release notes](docs/releases/0.8.0.md) for distribution details,
-validation evidence and signature verification.
 
 ## Retained 0.7.1 baseline
 
@@ -425,6 +442,9 @@ a different working directory. Native acceptance used GitHub-hosted Windows
 Server 2025. Local checks may run offline lint; DLL/injection/generated-code
 acceptance remains hosted. Final archive verification compares all 13 EXE/DLL
 files against the selected CI distribution.
+
+The [0.9.0 validation index](docs/releases/0.9.0-validation.json) records the actual
+0.9.0 CI build, Phase 9 acceptance and portable inspection checks.
 
 The [0.8.0 implementation evidence index](docs/releases/0.8.0-validation.json)
 records the Phase 8 baseline built as version `0.7.1`. The release archives'

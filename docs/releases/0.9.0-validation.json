@@ -1,0 +1,11 @@
+{
+  "version": "0.9.0",
+  "status": "awaiting_hosted_validation",
+  "required_build_version": "0.9.0",
+  "publication": { "status": "not_authorized", "tag_created": false, "release_created": false },
+  "build": null,
+  "validation_limits": [
+    "Populate build and artifact identities from actual successful 0.9.0 CI runs before declaring release preparation validated.",
+    "Local validation is limited to static inspection, unit/mock tests, offline CLI acceptance and builds; live acceptance runs on GitHub-hosted Windows."
+  ]
+}
