@@ -3,6 +3,7 @@ mod benchmark;
 mod dll;
 mod lint;
 mod lua_backend;
+mod memory;
 mod pointers;
 mod snapshots;
 use ce_core::*;
@@ -39,6 +40,10 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    Memory {
+        #[command(subcommand)]
+        action: memory::Action,
+    },
     Aa {
         #[command(subcommand)]
         action: aa::Action,
@@ -400,6 +405,9 @@ impl Session {
         })
     }
     fn execute(&mut self, action: Action) -> Result<Value> {
+        if let Action::Memory { action } = &action {
+            return Ok(json!(memory::execute(self, action)?));
+        }
         if let Some(report) = lint::report(&action) {
             return Ok(json!(report));
         }
@@ -409,6 +417,9 @@ impl Session {
             context.cancel.reset();
         }
         match action {
+            Action::Memory { .. } => {
+                unreachable!("inspection was handled before session cancellation")
+            }
             Action::Pointer { action } => pointers::execute(self, action),
             Action::Snapshot { action } => snapshots::execute(self, action),
             Action::Runtime => Ok(ce_lua::runtime_info()),
@@ -843,6 +854,9 @@ fn run() -> Result<i32> {
     if let Err(error) = lint::validate(&args) {
         error.exit();
     }
+    if let Err(error) = memory::validate(&args) {
+        error.exit();
+    }
     if let Some(code) =
         lua_backend::dispatch(args.lua_version.as_deref(), args.lua_dispatched.as_deref())?
     {
@@ -903,6 +917,11 @@ fn drive(session: &mut Session, args: Args) -> Result<i32> {
         session.attach(pid)?;
     }
     if let Some(command) = args.command {
+        if let Action::Memory { action } = &command {
+            let report = memory::execute(session, action)?;
+            memory::emit(&report, args.json);
+            return Ok(i32::from(!report.complete));
+        }
         let offline = lint::is_command(&command);
         let value = session.execute(command)?;
         emit(&value, args.json);
@@ -923,7 +942,12 @@ fn drive(session: &mut Session, args: Args) -> Result<i32> {
                 continue;
             }
             let outcome = execute_line(session, line, args.json).map_err(|e| {
-                let message = invalid(format!("batch line {}: {e}", index + 1));
+                let text = format!("batch line {}: {e}", index + 1);
+                let message = if matches!(e, Error::InspectionArgument(_)) {
+                    Error::InspectionArgument(text)
+                } else {
+                    invalid(text)
+                };
                 if let Error::ScriptOutput { logs, .. } = e {
                     Error::ScriptOutput {
                         source: Box::new(message),
@@ -1005,6 +1029,7 @@ fn parse_command(line: &str) -> Result<SessionCommand> {
         ));
     }
     lint::validate(&args).map_err(|error| invalid(error.to_string()))?;
+    memory::validate(&args).map_err(|error| Error::InspectionArgument(error.to_string()))?;
     match (args.pid, args.command) {
         (pid, Some(action)) => Ok(SessionCommand::Execute { pid, action }),
         (Some(pid), None) => Ok(SessionCommand::Execute {
@@ -1020,11 +1045,29 @@ struct LineOutcome {
     lint_failed: bool,
 }
 fn execute_line(session: &mut Session, line: &str, json_output: bool) -> Result<LineOutcome> {
-    match parse_command(line)? {
+    let command = parse_command(line).map_err(|error| {
+        if line.split_whitespace().any(|word| word == "memory") {
+            match error {
+                Error::Invalid(message) => Error::InspectionArgument(message),
+                other => other,
+            }
+        } else {
+            error
+        }
+    })?;
+    match command {
         SessionCommand::Execute { pid, action } => {
             let offline = lint::is_command(&action);
             if let Some(pid) = pid {
                 session.attach(pid)?;
+            }
+            if let Action::Memory { action } = &action {
+                let report = memory::execute(session, action)?;
+                memory::emit(&report, json_output);
+                return Ok(LineOutcome {
+                    quit: false,
+                    lint_failed: !report.complete,
+                });
             }
             let value = session.execute(action)?;
             let quit = value.get("quit") == Some(&Value::Bool(true));
@@ -1050,7 +1093,11 @@ fn main() {
         Ok(code) => std::process::exit(code),
         Err(error) => {
             eprintln!("{}", error_value(&error));
-            std::process::exit(1);
+            std::process::exit(if matches!(error, Error::InspectionArgument(_)) {
+                2
+            } else {
+                1
+            });
         }
     }
 }

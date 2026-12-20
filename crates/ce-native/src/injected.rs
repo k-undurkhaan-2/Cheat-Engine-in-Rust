@@ -132,11 +132,8 @@ impl State {
     }
     fn finish_loader(&mut self) -> Result<()> {
         let code = self.remote.exit_code(self.thread.as_ref().unwrap())?;
-        let module = self
-            .remote
-            .modules()?
-            .into_iter()
-            .find(|m| same_path(&m.path, &self.host));
+        let modules = self.remote.modules()?;
+        let module = modules.iter().find(|m| same_path(&m.path, &self.host));
         if code == 0 {
             // Thread results truncate HMODULE to DWORD. Never decrement a possibly
             // preexisting reference when the loader result is ambiguous.
@@ -155,7 +152,17 @@ impl State {
         }
         self.module = Some(
             module
-                .ok_or_else(|| invalid("loaded host missing from target module enumeration"))?
+                .ok_or_else(|| {
+                    let observed: Vec<_> = modules
+                        .iter()
+                        .filter(|m| m.name.eq_ignore_ascii_case("cer_injected_host.dll"))
+                        .map(|m| m.path.display().to_string())
+                        .collect();
+                    invalid(format!(
+                        "loaded host missing from target module enumeration: requested {}; observed host paths: {observed:?}",
+                        self.host.display()
+                    ))
+                })?
                 .base,
         );
         self.thread.take();
@@ -233,9 +240,20 @@ fn loader_failure(pid: u32, host: &Path, signature_policy: Result<u32>) -> Strin
     )
 }
 fn same_path(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy()
-        .trim_start_matches(r"\\?\")
-        .eq_ignore_ascii_case(b.to_string_lossy().trim_start_matches(r"\\?\"))
+    let equal = |a: &Path, b: &Path| {
+        a.to_string_lossy()
+            .trim_start_matches(r"\\?\")
+            .eq_ignore_ascii_case(b.to_string_lossy().trim_start_matches(r"\\?\"))
+    };
+    if equal(a, b) {
+        return true;
+    }
+    // Toolhelp and the loader can spell the same local image using different
+    // long/short directory names. Resolve existing paths before rejecting it.
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => equal(&a, &b),
+        _ => false,
+    }
 }
 impl Drop for InjectedOwner {
     fn drop(&mut self) {
@@ -256,6 +274,36 @@ impl Drop for InjectedOwner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_path_matching_resolves_unicode_directory_aliases_without_loading() {
+        use std::os::windows::ffi::{OsStrExt, OsStringExt};
+        use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
+
+        let directory = tempfile::tempdir().unwrap();
+        let folder = directory.path().join("CER package 中文 with spaces");
+        std::fs::create_dir(&folder).unwrap();
+        let host = folder.join("cer_injected_host.dll");
+        // Ordinary data, not a PE image. This test only compares file paths.
+        std::fs::write(&host, b"path identity fixture").unwrap();
+        assert!(same_path(
+            &folder.join(".").join("cer_injected_host.dll"),
+            &host
+        ));
+        let canonical = host.canonicalize().unwrap();
+        let input: Vec<_> = host.as_os_str().encode_wide().chain(Some(0)).collect();
+        let mut output = vec![0u16; 32768];
+        let length =
+            unsafe { GetShortPathNameW(input.as_ptr(), output.as_mut_ptr(), output.len() as u32) }
+                as usize;
+        assert!(length > 0 && length < output.len());
+        let short = PathBuf::from(std::ffi::OsString::from_wide(&output[..length]));
+        assert!(same_path(&short, &canonical));
+        let other = directory.path().join("cer_injected_host.dll");
+        std::fs::write(&other, b"another file").unwrap();
+        assert!(!same_path(&other, &host));
+        assert!(!same_path(&folder.join("missing.dll"), &host));
+    }
 
     #[test]
     fn loader_failure_identifies_host_and_enforced_signature_policy() {

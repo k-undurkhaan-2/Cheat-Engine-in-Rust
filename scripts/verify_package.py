@@ -19,7 +19,7 @@ import threading
 def verify_static(package):
     """Inspect package contents and PE imports without launching any executable."""
     root = Path(package).resolve()
-    required = ["cer.exe", "cer-lua54.exe", "cer-script-host.exe", "cer-test-target.exe",
+    required = ["README.md", "LICENSE", "cer.exe", "cer-lua54.exe", "cer-script-host.exe", "cer-test-target.exe",
                 "cer_injected_host.dll", "docs/phase5.md", "docs/phase6.md", "docs/phase7.md", "docs/phase8.md", "docs/aa-compatibility.md",
                 "licenses/AsmTK-LICENSE.md", "licenses/AsmJit-LICENSE.md", "licenses/assembler-provenance.md",
                 "examples/aa/code-cave.cea", "examples/aa/mixed.ct", "examples/aa/mixed.lua",
@@ -38,6 +38,8 @@ def verify_static(package):
                   "assets/payload.bin", "assets/disabled.bin")]
     required += [f"examples/dll/bin/{name}.dll" for name in
                  ("ordinary", "cer-v1", "cer-v2", "cer-v3", "regions", "dependency", "dependent", "aa_fixture")]
+    required += ["docs/phase9.md", "docs/releases/0.9.0.md", "docs/releases/0.9.0-validation.json"]
+    required += ["examples/memory/" + name for name in ("README.md", "sample.bin", "offline.commands", "inspect.lua")]
     files = {}
     for name in required:
         data = (root / name).read_bytes()
@@ -163,6 +165,41 @@ def verify_offline_lint(package):
     return {"phase8_offline_verified": True, "examples": results}
 
 
+
+def verify_offline_inspection(package, snapshots=()):
+    """Compare packaged backends using data-only inspection and a compiler-free PATH."""
+    root = Path(package).resolve()
+    environment = os.environ.copy()
+    environment["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
+    for key in ("VCINSTALLDIR", "INCLUDE", "LIB"):
+        environment.pop(key, None)
+    assert all(shutil.which(n, path=environment["PATH"]) is None for n in ("cl.exe", "clang.exe", "g++.exe"))
+    results = []
+    with tempfile.TemporaryDirectory(prefix="cer inspection 中文 cwd ") as cwd:
+        cases = []
+        for arch in ("x86", "x64"):
+            for operation, limit in (("dump", ["--length", "8"]), ("disasm", []), ("instruction", [])):
+                for source in (["--bytes", "4889C0660FEFC0C3"], ["--file", str(root / "examples/memory/sample.bin")]):
+                    cases.append((operation, [*source, "--arch", arch, "--base", "1000", *limit], 0))
+        cases.append(("dump", ["--bytes", "90", "--arch", "x64", "--base", "FFFF000000000001", "--length", "2"], 1))
+        cases.append(("disasm", ["--bytes", "90E801", "--arch", "x64", "--base", "1000"], 1))
+        for path, address in snapshots:
+            for operation, limit in (("dump", ["--length", "15"]), ("disasm", ["--count", "5"]), ("instruction", [])):
+                cases.append((operation, [address, "--snapshot", str(path), *limit], 0))
+        for operation, options, status in cases:
+            reports = []
+            for binary in ("cer.exe", "cer-lua54.exe"):
+                command = [str(root / binary), "--json", "memory", operation, *options]
+                result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True, text=True, encoding="utf-8", timeout=30)
+                assert result.returncode == status, (command, result.stdout, result.stderr)
+                assert not result.stderr and len(result.stdout.splitlines()) == 1, (result.stdout, result.stderr)
+                reports.append(json.loads(result.stdout))
+            assert reports[0] == reports[1], (command, reports)
+            assert reports[0]["complete"] == (status == 0), reports[0]
+            results.append({"operation": operation, "source": reports[0]["source"]["kind"], "exit_code": status, "backends_equal": True})
+    return {"verified": True, "different_cwd": True, "compiler_free": True, "cases": results}
+
+
 def main(package):
     package = Path(package).resolve()
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8-sig"))
@@ -170,7 +207,7 @@ def main(package):
                             ("run_id", "GITHUB_RUN_ID"), ("run_attempt", "GITHUB_RUN_ATTEMPT")):
         if os.environ.get(variable):
             assert manifest[field] == os.environ[variable], (field, manifest[field], os.environ[variable])
-    with tempfile.TemporaryDirectory(prefix="cer package with spaces ") as temporary:
+    with tempfile.TemporaryDirectory(prefix="cer package 中文 with spaces ") as temporary:
         root = Path(temporary)
         archive = root / "portable.zip"
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
@@ -180,10 +217,16 @@ def main(package):
         with zipfile.ZipFile(archive) as source:
             source.extractall(root)
         offline_lint = verify_offline_lint(root)
+        offline_inspection = verify_offline_inspection(root)
         exe = root / "cer.exe"
 
         def run(*args, stdin=None, check=True, env=None):
-            result = subprocess.run([str(exe), *map(str, args)], input=stdin, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+            command = [str(exe), *map(str, args)]
+            try:
+                result = subprocess.run(command, input=stdin, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+            except subprocess.TimeoutExpired as error:
+                raise AssertionError({"command": command, "stdin": stdin,
+                                      "stdout": error.stdout, "stderr": error.stderr}) from error
             if check:
                 assert result.returncode == 0, (args, result.stdout, result.stderr)
             return result
@@ -212,9 +255,22 @@ def main(package):
                 adjacent = run("--lua-version", version, "--json", "dll", "call", dll_dir / "dependent.dll",
                                "--entry", "with_dependency", "--spec", empty_spec, "--mode", mode, env=no_compiler)
                 assert json.loads(adjacent.stdout)["result"]["invocation"]["return_value"] == {"type": "i32", "value": "73"}
-        target = subprocess.Popen([str(root / "cer-test-target.exe"), "--aa-fixture"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        target = subprocess.Popen([str(root / "cer-test-target.exe"), "--aa-fixture", "--inspection-fixture"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         try:
             info = json.loads(target.stdout.readline())
+            inspection_snapshots = []
+            address = info["inspection_base"]
+            for mode in ("memory-regions", "candidate-windows"):
+                capture = root / ("snapshot 中文 " + mode)
+                if mode == "memory-regions":
+                    run("--pid", info["pid"], "--json", "snapshot", "capture", capture,
+                        "--mode", mode, "--start", address, "--end", hex(int(address, 16) + 15), env=no_compiler)
+                else:
+                    commands = (f"table add inspection u8 {address}\n"
+                                f"snapshot capture '{capture.as_posix()}' --mode candidate-windows --source table --before 0 --after 14\nwait\nquit\n")
+                    run("--pid", info["pid"], "--json", stdin=commands, env=no_compiler)
+                inspection_snapshots.append((capture, address))
+            snapshot_inspection = verify_offline_inspection(root, inspection_snapshots)
             for version in ("5.3", "5.4"):
                 runtime = json.loads(run("--lua-version", version, "--json", "runtime").stdout)
                 assert runtime["lua_version"] == version
@@ -270,8 +326,14 @@ def main(package):
             phase7_source = root / "examples/aa/phase7/reassemble.cea"
             phase7_cwd = root / "another working directory"
             phase7_cwd.mkdir()
+            example_environment = no_compiler.copy()
+            # Lua's C-runtime getenv can replace non-ANSI environment characters.
+            # A relative path preserves the same Unicode installation and cwd.
+            example_environment["CER_PHASE71_EXAMPLES"] = os.path.relpath(
+                root / "examples/aa/phase7/v0.7.1", phase7_cwd).replace("\\", "/")
+            assert example_environment["CER_PHASE71_EXAMPLES"].isascii()
             for version in ("5.3", "5.4"):
-                child = subprocess.Popen([str(exe), "--lua-version", version, "--pid", str(info['pid']), "--json"], cwd=phase7_cwd, env=no_compiler, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+                child = subprocess.Popen([str(exe), "--lua-version", version, "--pid", str(info['pid']), "--json"], cwd=phase7_cwd, env=example_environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
                 try:
                     def command(text):
                         child.stdin.write(text + "\n"); child.stdin.flush()
@@ -353,7 +415,7 @@ def main(package):
         assert wrong.returncode != 0 and "mismatch" in wrong.stderr.lower()
         wrong_version = run("--lua-version", "5.3", "--lua-dispatched", "999:5.3", "--json", "runtime", check=False)
         assert wrong_version.returncode != 0 and "mismatch" in wrong_version.stderr.lower()
-    print(json.dumps({"verified": True, "source_revision": os.environ.get("GITHUB_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"), "lua_versions": ["5.3", "5.4"], "spaces": True, "stdio_cwd_exit": True, "ctrl_c": True, "missing_and_mismatched_companions": True, "precompiled_dll_without_compiler": True, "aa_without_compiler": True, "phase7_nested_include": True, "phase7_globals_clear": True, "phase7_ctrl_c": True, "phase71_scripts_and_native_threads": True, "phase71_native_ctrl_c": True, "version": manifest["version"], "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "extracted_archive_different_cwd": True, "cer_abis": [1, 2, 3], "dll_modes": ["isolated", "inproc", "injected"], "adjacent_dll_dependency": True, "phase8_offline": offline_lint}))
+    print(json.dumps({"verified": True, "source_revision": os.environ.get("GITHUB_SHA"), "run_id": os.environ.get("GITHUB_RUN_ID"), "lua_versions": ["5.3", "5.4"], "spaces": True, "stdio_cwd_exit": True, "ctrl_c": True, "missing_and_mismatched_companions": True, "precompiled_dll_without_compiler": True, "aa_without_compiler": True, "phase7_nested_include": True, "phase7_globals_clear": True, "phase7_ctrl_c": True, "phase71_scripts_and_native_threads": True, "phase71_native_ctrl_c": True, "version": manifest["version"], "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "extracted_archive_different_cwd": True, "cer_abis": [1, 2, 3], "dll_modes": ["isolated", "inproc", "injected"], "adjacent_dll_dependency": True, "phase8_offline": offline_lint, "phase9_offline": offline_inspection, "phase9_snapshot": snapshot_inspection}))
 
 
 def aa_ctrlc_worker(exe, pid, directory, version, source):
@@ -386,9 +448,12 @@ if __name__ == "__main__":
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument("--static-only", action="store_true", help="inspect contents and PE imports; do not execute binaries")
         mode.add_argument("--offline-lint-only", action="store_true", help="run only offline Phase 8 lint and compare packaged backends")
+        mode.add_argument("--offline-inspection-only", action="store_true", help="run only offline Phase 9 bytes/file inspection across both backends")
         args = parser.parse_args()
         if args.static_only:
             verify_static(args.package)
+        elif args.offline_inspection_only:
+            print(json.dumps(verify_offline_inspection(args.package)))
         elif args.offline_lint_only:
             print(json.dumps(verify_offline_lint(args.package)))
         else:

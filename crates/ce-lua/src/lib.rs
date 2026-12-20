@@ -2,6 +2,7 @@ mod aa;
 pub use aa::SourceOrigin;
 #[cfg(test)]
 mod aa_tests;
+mod inspection;
 mod objects;
 mod pointers;
 mod scans;
@@ -73,6 +74,7 @@ impl LuaRuntime {
     fn register(&self, executor: Arc<dyn ce_aa::AaExecutor>) -> mlua::Result<()> {
         let lua = &self.lua;
         snapshots::register(lua, self.context.clone())?;
+        inspection::register(lua, self.context.clone())?;
         scans::register(lua, self.context.clone(), self.scans.clone())?;
         pointers::register(lua, self.context.clone())?;
         table_api::register(lua, self.context.clone())?;

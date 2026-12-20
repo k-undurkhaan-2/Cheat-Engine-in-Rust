@@ -5,7 +5,7 @@ mod reader;
 pub(crate) mod sort;
 pub use capture::capture_snapshot;
 pub use format::*;
-pub use reader::{SnapshotDiffStats, SnapshotReader, diff_snapshots};
+pub use reader::{SnapshotDiffStats, SnapshotReader, SnapshotWindow, diff_snapshots};
 
 pub mod hex {
     use serde::{Deserialize, Deserializer, Serializer};

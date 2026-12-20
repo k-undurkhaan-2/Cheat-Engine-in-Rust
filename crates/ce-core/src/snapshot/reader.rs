@@ -6,10 +6,21 @@ use std::{
     io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
 };
+#[cfg(test)]
+#[path = "window_tests.rs"]
+mod window_tests;
 
 pub struct SnapshotReader {
     pub root: PathBuf,
     pub manifest: SnapshotManifest,
+}
+/// Bytes observed in a requested window. Each mask contains one 0/1 byte per byte.
+/// An uncaptured byte is distinct from a captured byte whose read failed.
+#[derive(Debug, Clone)]
+pub struct SnapshotWindow {
+    pub bytes: Vec<u8>,
+    pub valid: Vec<u8>,
+    pub captured: Vec<u8>,
 }
 impl SnapshotReader {
     /// Visit captured bytes in address order without hex encoding or reopening
@@ -274,6 +285,35 @@ impl SnapshotReader {
         }
         DataCursor::new(&self.directory(index)?, self.frame(index)?.chunk_size)?
             .read(address, length)
+    }
+    /// Read a bounded window without filling uncaptured gaps with invented data.
+    /// Only intersecting payload blocks are loaded. This validates encountered
+    /// index entries and frame metadata; use `verify` for whole-dataset checksums.
+    pub fn read_window_with_coverage(
+        &self,
+        index: u64,
+        address: u64,
+        length: usize,
+        cancel: &Cancellation,
+    ) -> Result<SnapshotWindow> {
+        cancel.check()?;
+        let frame = self.frame(index)?;
+        if frame.mode == SnapshotMode::ExactPool {
+            return Err(invalid("exact pools have no memory windows"));
+        }
+        let end = address
+            .checked_add(length as u64)
+            .ok_or_else(|| invalid("window range overflow"))?;
+        if length == 0 || length > MAX_JSON as usize {
+            return Err(invalid("window length must be 1..16777216"));
+        }
+        RegionRange {
+            start: address,
+            end,
+        }
+        .validate(self.manifest.identity.pointer_width)?;
+        DataCursor::new(&self.directory(index)?, frame.chunk_size)?
+            .read_with_coverage(address, length, cancel)
     }
     /// Return full observed regions and clipped query gaps intersecting this window.
     /// Legacy/uncollected metadata has `region_metadata_complete: None`.
@@ -686,6 +726,9 @@ impl DataCursor {
         })
     }
     fn next(&mut self) -> Result<bool> {
+        self.next_selected(None)
+    }
+    fn next_selected(&mut self, selection: Option<(u64, u64)>) -> Result<bool> {
         let Some(text) = sort::line(&mut self.index)? else {
             self.block = None;
             return Ok(false);
@@ -710,15 +753,63 @@ impl DataCursor {
         {
             return Err(invalid("overlapping or unsorted blocks"));
         }
-        self.bytes.resize(b.length as usize, 0);
-        let mut mask = vec![0; b.length.div_ceil(8) as usize];
-        self.data.seek(SeekFrom::Start(b.data_offset))?;
-        self.data.read_exact(&mut self.bytes)?;
-        self.valid.seek(SeekFrom::Start(b.valid_offset))?;
-        self.valid.read_exact(&mut mask)?;
-        self.flags = expand(&mask, b.length as usize)?;
+        if selection.is_none_or(|(start, end)| b.base < end && b.base + b.length > start) {
+            self.bytes.resize(b.length as usize, 0);
+            let mut mask = vec![0; b.length.div_ceil(8) as usize];
+            self.data.seek(SeekFrom::Start(b.data_offset))?;
+            self.data.read_exact(&mut self.bytes)?;
+            self.valid.seek(SeekFrom::Start(b.valid_offset))?;
+            self.valid.read_exact(&mut mask)?;
+            self.flags = expand(&mask, b.length as usize)?;
+        } else {
+            self.bytes.clear();
+            self.flags.clear();
+        }
         self.block = Some(b);
         Ok(true)
+    }
+    fn read_with_coverage(
+        &mut self,
+        address: u64,
+        length: usize,
+        cancel: &Cancellation,
+    ) -> Result<SnapshotWindow> {
+        let end = address
+            .checked_add(length as u64)
+            .ok_or_else(|| invalid("window range overflow"))?;
+        if length == 0 || length > MAX_JSON as usize {
+            return Err(invalid("window length must be 1..16777216"));
+        }
+        let mut window = SnapshotWindow {
+            bytes: vec![0; length],
+            valid: vec![0; length],
+            captured: vec![0; length],
+        };
+        loop {
+            cancel.check()?;
+            if !self.next_selected(Some((address, end)))? {
+                break;
+            }
+            cancel.check()?;
+            let block = self.block.as_ref().expect("current block");
+            if block.base >= end {
+                break;
+            }
+            let start = address.max(block.base);
+            let stop = end.min(block.base + block.length);
+            if start >= stop {
+                continue;
+            }
+            let source = (start - block.base) as usize;
+            let target = (start - address) as usize;
+            let count = (stop - start) as usize;
+            window.bytes[target..target + count]
+                .copy_from_slice(&self.bytes[source..source + count]);
+            window.valid[target..target + count]
+                .copy_from_slice(&self.flags[source..source + count]);
+            window.captured[target..target + count].fill(1);
+        }
+        Ok(window)
     }
     fn read(&mut self, address: u64, length: usize) -> Result<(Vec<u8>, Vec<u8>)> {
         if length > MAX_JSON as usize || address.checked_add(length as u64).is_none() {

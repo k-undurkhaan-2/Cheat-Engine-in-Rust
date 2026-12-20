@@ -1,0 +1,4 @@
+memory dump --bytes '48 89 C0 66 0F EF C0 C3' --arch x64 --base 1000 --length 8
+memory disasm --file examples/memory/sample.bin --arch x64 --base 1000
+memory instruction 1003 --file examples/memory/sample.bin --arch x64 --base 1000
+memory disasm --bytes '48 89 C0 66 0F EF C0 C3' --arch x86 --base 1000

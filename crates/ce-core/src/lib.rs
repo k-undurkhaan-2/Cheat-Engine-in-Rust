@@ -1,4 +1,5 @@
 pub mod address;
+pub mod inspect;
 pub mod memory;
 pub mod pointer;
 pub mod regions;
@@ -29,6 +30,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("{0}")]
+    InspectionArgument(String),
     #[error("{0}")]
     Invalid(String),
     #[error(

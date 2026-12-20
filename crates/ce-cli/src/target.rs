@@ -1,6 +1,55 @@
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 static MODULE_POINTER_ROOT: AtomicUsize = AtomicUsize::new(0);
+// Phase 9 bytes are data only. Neither page is ever executable.
+struct InspectionPages(*mut std::ffi::c_void);
+impl InspectionPages {
+    fn new() -> Result<Self, Box<dyn std::error::Error>> {
+        use windows_sys::Win32::System::Memory::*;
+        let base = unsafe {
+            VirtualAlloc(
+                std::ptr::null(),
+                8192,
+                MEM_COMMIT | MEM_RESERVE,
+                PAGE_READWRITE,
+            )
+        };
+        if base.is_null() {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        let owned = Self(base);
+        unsafe {
+            let bytes = std::slice::from_raw_parts_mut(base.cast::<u8>(), 4096);
+            bytes[..15].copy_from_slice(&[
+                0x48, 0x89, 0xc0, 0x66, 0x0f, 0xef, 0xc0, 0xe8, 0, 0, 0, 0, 0xff, 0xe0, 0xc3,
+            ]);
+            bytes[4094] = 0xe8;
+            bytes[4095] = 0xc3;
+            let mut old = 0;
+            if VirtualProtect(
+                base.cast::<u8>().add(4096).cast(),
+                4096,
+                PAGE_NOACCESS,
+                &mut old,
+            ) == 0
+            {
+                return Err(std::io::Error::last_os_error().into());
+            }
+        }
+        Ok(owned)
+    }
+}
+impl Drop for InspectionPages {
+    fn drop(&mut self) {
+        unsafe {
+            windows_sys::Win32::System::Memory::VirtualFree(
+                self.0,
+                0,
+                windows_sys::Win32::System::Memory::MEM_RELEASE,
+            );
+        }
+    }
+}
 struct CodePage(*mut std::ffi::c_void);
 impl CodePage {
     fn new() -> Result<Self, Box<dyn std::error::Error>> {
@@ -139,6 +188,11 @@ fn main() {
 }
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().collect();
+    let inspection = args
+        .iter()
+        .any(|s| s == "--inspection-fixture")
+        .then(InspectionPages::new)
+        .transpose()?;
     // Opt-in owned-fixture execution is used exclusively by hosted runtime acceptance.
     let code = args
         .iter()
@@ -188,6 +242,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     MODULE_POINTER_ROOT.store((&*leaf as *const usize) as usize, Ordering::SeqCst);
     let info = json!({"pid":std::process::id(),"pointer_width":std::mem::size_of::<usize>(),"base":base as u64,"size":size,"value":base as u64,"double":unsafe{base.add(8)} as u64,"string":unsafe{base.add(32)} as u64,"wide_string":unsafe{base.add(64)} as u64,"pattern":unsafe{base.add(127)} as u64,"pointer_base":(&*root as *const usize) as u64,"module_pointer_base":(&MODULE_POINTER_ROOT as *const AtomicUsize) as u64});
     let mut info = info;
+    info["inspection_base"] = json!(
+        inspection
+            .as_ref()
+            .map(|p| format!("0x{:016X}", p.0 as u64))
+    );
     info["code"] = json!(code.as_ref().map(|p| p.0 as u64));
     info["region_base"] = json!(region_pages.as_ref().map(|p| p.0 as u64));
     info["region_size"] = json!(16384);

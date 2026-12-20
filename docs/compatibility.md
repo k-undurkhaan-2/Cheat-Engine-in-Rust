@@ -7,6 +7,15 @@ current session table or executing its scripts. It reports known unsupported
 entries and analyzes each AA script, with dynamic Lua explicitly unverified.
 See [offline lint](phase8.md) for architecture selection and analysis limits.
 
+Phase 9 adds `memory dump`, `memory disasm`, `memory instruction` and
+`cer.memory.dump/disasm/instruction(options)` for live, raw and snapshot inputs.
+See [read-only inspection](phase9.md) for source isolation, completeness and
+address precision. `disassemble` and `getInstructionSize` return `nil, error`
+when no complete valid instruction is available; argument errors raise Lua
+errors. `splitDisassembledString` returns `extra, opcode, bytes, address`, matching
+the pinned CE Lua implementation. This subset uses static Intel formatting and
+literal extra text, without dynamic memory-derived comments or register values.
+
 The supported format is a UTF-8 XML `.CT` document with a `CheatTable` root and
 unique numeric entry IDs. Supported value entries are Byte, 2/4/8 Bytes, Float,
 Double, String (UTF-8 or UTF-16LE), and Array of byte. Signed integer display,
@@ -83,6 +92,14 @@ or script failure destroys the job's timers. Continuous timers therefore keep a
 CLI script job active until stopped.
 Changing a data record's `Value` through Lua or `table write` updates its stored
 freeze value under the scheduler lock, so a later freeze tick retains the edit.
+
+CER file and snapshot options accept Unicode paths. Ordinary Lua `os.getenv`
+uses the Windows C runtime's narrow environment interface, which can lose
+characters outside the active code page. When an example obtains a package path
+through `os.getenv`, use an ASCII relative path from its working directory; the
+portable acceptance exercises this convention inside Chinese/space-containing
+directories. This does not add Unicode guarantees to Lua's standard C library.
+See Microsoft's [environment encoding notes](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/getenv-wgetenv?view=msvc-170).
 
 ## Native scripts
 
