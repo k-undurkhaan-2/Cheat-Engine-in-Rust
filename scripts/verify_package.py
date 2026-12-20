@@ -326,8 +326,14 @@ def main(package):
             phase7_source = root / "examples/aa/phase7/reassemble.cea"
             phase7_cwd = root / "another working directory"
             phase7_cwd.mkdir()
+            example_environment = no_compiler.copy()
+            # Lua's C-runtime getenv can replace non-ANSI environment characters.
+            # A relative path preserves the same Unicode installation and cwd.
+            example_environment["CER_PHASE71_EXAMPLES"] = os.path.relpath(
+                root / "examples/aa/phase7/v0.7.1", phase7_cwd).replace("\\", "/")
+            assert example_environment["CER_PHASE71_EXAMPLES"].isascii()
             for version in ("5.3", "5.4"):
-                child = subprocess.Popen([str(exe), "--lua-version", version, "--pid", str(info['pid']), "--json"], cwd=phase7_cwd, env=no_compiler, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+                child = subprocess.Popen([str(exe), "--lua-version", version, "--pid", str(info['pid']), "--json"], cwd=phase7_cwd, env=example_environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
                 try:
                     def command(text):
                         child.stdin.write(text + "\n"); child.stdin.flush()
