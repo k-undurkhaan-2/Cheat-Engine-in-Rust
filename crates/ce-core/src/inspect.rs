@@ -575,9 +575,12 @@ fn prepare<'a>(
             source.path = Some(directory.clone());
             source.frame = Some(*frame);
             let reader = SnapshotReader::open(directory)?;
+            if *frame >= reader.manifest.frames.len() as u64 {
+                return Err(argument("snapshot frame index is out of range"));
+            }
             let metadata = reader.frame(*frame)?;
             if metadata.mode == SnapshotMode::ExactPool {
-                return Err(invalid(
+                return Err(argument(
                     "exact-pool inspection is unsupported; use snapshot export",
                 ));
             }
@@ -878,7 +881,7 @@ pub fn split_disassembled(text: &str) -> Result<(String, String, String, String)
         extra.trim().into(),
         opcode.trim().into(),
         bytes.trim().into(),
-        address.trim().into(),
+        address.trim().to_ascii_uppercase(),
     ))
 }
 
