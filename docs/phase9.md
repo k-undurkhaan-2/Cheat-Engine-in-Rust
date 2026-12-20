@@ -144,4 +144,4 @@ backends for bytes, files and snapshots from another working directory, includin
 spaces/Chinese paths and a PATH without compilers.
 
 The [0.9.0 validation index](releases/0.9.0-validation.json) identifies the actual
-0.9.0 hosted build and distribution artifacts once validation has completed.
+validated 0.9.0 hosted build, per-backend results and distribution artifact digests.

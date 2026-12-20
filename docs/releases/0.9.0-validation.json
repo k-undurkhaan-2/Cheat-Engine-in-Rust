@@ -1,11 +1,1103 @@
 {
   "version": "0.9.0",
-  "status": "awaiting_hosted_validation",
+  "status": "validated_preparation",
   "required_build_version": "0.9.0",
-  "publication": { "status": "not_authorized", "tag_created": false, "release_created": false },
-  "build": null,
+  "evidence_scope": "Actual 0.9.0 implementation build and unmodified CI distribution; documentation-only evidence updates are recorded separately from this source revision.",
+  "publication": {
+    "status": "not_authorized",
+    "tag_created": false,
+    "release_created": false
+  },
+  "build": {
+    "source_commit": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+    "source_tree": "7cfe0bdd519375a2a589941710d61715115df6e3",
+    "run_id": 50601350239,
+    "attempt": 1,
+    "event": "push",
+    "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239",
+    "conclusion": "success",
+    "manifest": {
+      "version": "0.9.0",
+      "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+      "backends": [
+        "lua53",
+        "lua54"
+      ],
+      "controller_architecture": "x64",
+      "run_id": "50601350239",
+      "run_attempt": "1"
+    },
+    "jobs": [
+      {
+        "name": "Build, lint and DLL runtime (lua53)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156136819715"
+      },
+      {
+        "name": "Build controlled x64 probe",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156136819974"
+      },
+      {
+        "name": "Build, lint and DLL runtime (lua54)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156136820058"
+      },
+      {
+        "name": "Controlled x64 probe (load-failure)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156137453757"
+      },
+      {
+        "name": "Controlled x64 probe (success)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156137453774"
+      },
+      {
+        "name": "Controlled x64 probe (timeout)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156137453798"
+      },
+      {
+        "name": "Controlled x64 probe (target-exit)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156137453969"
+      },
+      {
+        "name": "Controlled x64 probe (missing-export)",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156137454355"
+      },
+      {
+        "name": "Package and compiler-free runtime",
+        "conclusion": "success",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156140185839"
+      },
+      {
+        "name": "benchmark",
+        "conclusion": "skipped",
+        "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601350239/job/156140187054"
+      }
+    ]
+  },
+  "acceptance": {
+    "lua53": {
+      "workspace": {
+        "passed": 241,
+        "failed": 0,
+        "ignored_run_in_hosted_suites": 34
+      },
+      "suites": {
+        "phase4": {
+          "suite": "dll_e2e",
+          "backend": "lua53",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1"
+        },
+        "phase5": {
+          "suite": "phase5_e2e",
+          "backend": "lua53",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 8,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "dll_modes": [
+            "isolated",
+            "inproc",
+            "injected"
+          ],
+          "injected_architecture": "x64"
+        },
+        "phase6": {
+          "suite": "phase6_e2e",
+          "backend": "lua53",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "dll_modes": [
+            "isolated",
+            "inproc",
+            "injected"
+          ],
+          "injected_architecture": "x64"
+        },
+        "phase7": {
+          "suite": "phase7_e2e",
+          "backend": "lua53",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 14,
+          "actual_tests": 14,
+          "expected_test_names": [
+            "relocated_instructions_execute_and_shared_code_survives_disable_x86_x64",
+            "lua_and_ct_share_globals_and_saved_nested_dependencies_x86_x64",
+            "cli_file_origin_globals_clear_and_command_eof_cleanup",
+            "table_and_target_replacement_release_shared_pool",
+            "target_exit_discards_shared_and_private_resources",
+            "v071::script_extensions_and_saved_binary_assets_share_cli_lua_ct_on_x86_x64",
+            "v071::checks_load_reuse_and_retain_libraries_and_qualified_exports",
+            "v071::asynchronous_workers_receive_all_stops_before_collective_cleanup",
+            "v071::barriers_observe_prior_writes_and_recover_timeout_and_cancellation",
+            "v071::loader_timeout_and_cancellation_keep_operations_until_observed_completion",
+            "v071::denied_native_thread_start_is_queryable_and_releases_unstarted_aa_resources",
+            "v071::native_target_exit_discards_records_without_pid_based_restoration",
+            "v071::cli_native_queries_wait_eof_table_and_target_changes_share_cleanup",
+            "v071::failed_cleanup_retains_original_session_and_eof_retries_without_side_effect_replay"
+          ],
+          "actual_test_names": [
+            "cli_file_origin_globals_clear_and_command_eof_cleanup",
+            "lua_and_ct_share_globals_and_saved_nested_dependencies_x86_x64",
+            "relocated_instructions_execute_and_shared_code_survives_disable_x86_x64",
+            "table_and_target_replacement_release_shared_pool",
+            "target_exit_discards_shared_and_private_resources",
+            "v071::asynchronous_workers_receive_all_stops_before_collective_cleanup",
+            "v071::barriers_observe_prior_writes_and_recover_timeout_and_cancellation",
+            "v071::checks_load_reuse_and_retain_libraries_and_qualified_exports",
+            "v071::cli_native_queries_wait_eof_table_and_target_changes_share_cleanup",
+            "v071::denied_native_thread_start_is_queryable_and_releases_unstarted_aa_resources",
+            "v071::failed_cleanup_retains_original_session_and_eof_retries_without_side_effect_replay",
+            "v071::loader_timeout_and_cancellation_keep_operations_until_observed_completion",
+            "v071::native_target_exit_discards_records_without_pid_based_restoration",
+            "v071::script_extensions_and_saved_binary_assets_share_cli_lua_ct_on_x86_x64"
+          ],
+          "passed_tests": 14,
+          "failed_tests": 0,
+          "ignored_tests": 0,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "native_architecture": "x64",
+          "x86_native_rejected": true,
+          "version": "0.9.0",
+          "features": [
+            "globalalloc",
+            "reassemble",
+            "align",
+            "include",
+            "architecture",
+            "struct",
+            "luacall",
+            "loadbinary",
+            "loadlibrary",
+            "createthread",
+            "createthreadandwait"
+          ]
+        },
+        "phase9": {
+          "suite": "phase9_e2e",
+          "backend": "lua53",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "actual_tests": 4,
+          "expected_test_names": [
+            "cli_inspection_preserves_scan_table_and_background_script_x86_x64",
+            "live_bitness_access_metadata_and_page_boundaries_x86_x64",
+            "lua_queries_and_snapshot_capture_readback_x86_x64",
+            "target_exit_and_cancel_leave_inspection_without_target_mutation"
+          ],
+          "actual_test_names": [
+            "cli_inspection_preserves_scan_table_and_background_script_x86_x64",
+            "live_bitness_access_metadata_and_page_boundaries_x86_x64",
+            "lua_queries_and_snapshot_capture_readback_x86_x64",
+            "target_exit_and_cancel_leave_inspection_without_target_mutation"
+          ],
+          "passed_tests": 4,
+          "failed_tests": 0,
+          "ignored_tests": 0,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "inspected_bytes_executed": false,
+          "version": "0.9.0",
+          "features": [
+            "memory-dump",
+            "disasm",
+            "instruction",
+            "page-boundaries",
+            "lua",
+            "snapshot-readback",
+            "session-preservation",
+            "target-exit"
+          ]
+        }
+      },
+      "hosted_runtime": {
+        "passed": 34,
+        "failed": 0,
+        "ignored": 0,
+        "verified_from_downloaded_logs": true
+      }
+    },
+    "lua54": {
+      "workspace": {
+        "passed": 241,
+        "failed": 0,
+        "ignored_run_in_hosted_suites": 34
+      },
+      "suites": {
+        "phase4": {
+          "suite": "dll_e2e",
+          "backend": "lua54",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1"
+        },
+        "phase5": {
+          "suite": "phase5_e2e",
+          "backend": "lua54",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 8,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "dll_modes": [
+            "isolated",
+            "inproc",
+            "injected"
+          ],
+          "injected_architecture": "x64"
+        },
+        "phase6": {
+          "suite": "phase6_e2e",
+          "backend": "lua54",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "dll_modes": [
+            "isolated",
+            "inproc",
+            "injected"
+          ],
+          "injected_architecture": "x64"
+        },
+        "phase7": {
+          "suite": "phase7_e2e",
+          "backend": "lua54",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 14,
+          "actual_tests": 14,
+          "expected_test_names": [
+            "relocated_instructions_execute_and_shared_code_survives_disable_x86_x64",
+            "lua_and_ct_share_globals_and_saved_nested_dependencies_x86_x64",
+            "cli_file_origin_globals_clear_and_command_eof_cleanup",
+            "table_and_target_replacement_release_shared_pool",
+            "target_exit_discards_shared_and_private_resources",
+            "v071::script_extensions_and_saved_binary_assets_share_cli_lua_ct_on_x86_x64",
+            "v071::checks_load_reuse_and_retain_libraries_and_qualified_exports",
+            "v071::asynchronous_workers_receive_all_stops_before_collective_cleanup",
+            "v071::barriers_observe_prior_writes_and_recover_timeout_and_cancellation",
+            "v071::loader_timeout_and_cancellation_keep_operations_until_observed_completion",
+            "v071::denied_native_thread_start_is_queryable_and_releases_unstarted_aa_resources",
+            "v071::native_target_exit_discards_records_without_pid_based_restoration",
+            "v071::cli_native_queries_wait_eof_table_and_target_changes_share_cleanup",
+            "v071::failed_cleanup_retains_original_session_and_eof_retries_without_side_effect_replay"
+          ],
+          "actual_test_names": [
+            "cli_file_origin_globals_clear_and_command_eof_cleanup",
+            "lua_and_ct_share_globals_and_saved_nested_dependencies_x86_x64",
+            "relocated_instructions_execute_and_shared_code_survives_disable_x86_x64",
+            "table_and_target_replacement_release_shared_pool",
+            "target_exit_discards_shared_and_private_resources",
+            "v071::asynchronous_workers_receive_all_stops_before_collective_cleanup",
+            "v071::barriers_observe_prior_writes_and_recover_timeout_and_cancellation",
+            "v071::checks_load_reuse_and_retain_libraries_and_qualified_exports",
+            "v071::cli_native_queries_wait_eof_table_and_target_changes_share_cleanup",
+            "v071::denied_native_thread_start_is_queryable_and_releases_unstarted_aa_resources",
+            "v071::failed_cleanup_retains_original_session_and_eof_retries_without_side_effect_replay",
+            "v071::loader_timeout_and_cancellation_keep_operations_until_observed_completion",
+            "v071::native_target_exit_discards_records_without_pid_based_restoration",
+            "v071::script_extensions_and_saved_binary_assets_share_cli_lua_ct_on_x86_x64"
+          ],
+          "passed_tests": 14,
+          "failed_tests": 0,
+          "ignored_tests": 0,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "native_architecture": "x64",
+          "x86_native_rejected": true,
+          "version": "0.9.0",
+          "features": [
+            "globalalloc",
+            "reassemble",
+            "align",
+            "include",
+            "architecture",
+            "struct",
+            "luacall",
+            "loadbinary",
+            "loadlibrary",
+            "createthread",
+            "createthreadandwait"
+          ]
+        },
+        "phase9": {
+          "suite": "phase9_e2e",
+          "backend": "lua54",
+          "verified": true,
+          "exit_code": 0,
+          "expected_tests": 4,
+          "actual_tests": 4,
+          "expected_test_names": [
+            "cli_inspection_preserves_scan_table_and_background_script_x86_x64",
+            "live_bitness_access_metadata_and_page_boundaries_x86_x64",
+            "lua_queries_and_snapshot_capture_readback_x86_x64",
+            "target_exit_and_cancel_leave_inspection_without_target_mutation"
+          ],
+          "actual_test_names": [
+            "cli_inspection_preserves_scan_table_and_background_script_x86_x64",
+            "live_bitness_access_metadata_and_page_boundaries_x86_x64",
+            "lua_queries_and_snapshot_capture_readback_x86_x64",
+            "target_exit_and_cancel_leave_inspection_without_target_mutation"
+          ],
+          "passed_tests": 4,
+          "failed_tests": 0,
+          "ignored_tests": 0,
+          "runtime_executed": true,
+          "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+          "run_id": "50601350239",
+          "run_attempt": "1",
+          "architectures": [
+            "x86",
+            "x64"
+          ],
+          "inspected_bytes_executed": false,
+          "version": "0.9.0",
+          "features": [
+            "memory-dump",
+            "disasm",
+            "instruction",
+            "page-boundaries",
+            "lua",
+            "snapshot-readback",
+            "session-preservation",
+            "target-exit"
+          ]
+        }
+      },
+      "hosted_runtime": {
+        "passed": 34,
+        "failed": 0,
+        "ignored": 0,
+        "verified_from_downloaded_logs": true
+      }
+    }
+  },
+  "local_checks_source_commit": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+  "local_checks": {
+    "format": "passed",
+    "shipped_offline_example": {
+      "verified": true,
+      "reports": 4,
+      "x64_instructions": 3,
+      "x86_instructions": 4
+    },
+    "lua53": {
+      "unit_mock": {
+        "passed": 155,
+        "failed": 0
+      },
+      "offline_cli": {
+        "passed": 11,
+        "failed": 0
+      },
+      "clippy": "passed",
+      "build": "passed"
+    },
+    "lua54": {
+      "unit_mock": {
+        "passed": 155,
+        "failed": 0
+      },
+      "offline_cli": {
+        "passed": 11,
+        "failed": 0
+      },
+      "clippy": "passed",
+      "build": "passed"
+    }
+  },
+  "package": {
+    "artifact": {
+      "id": 17356795357,
+      "name": "cer-windows-x64",
+      "run_id": 50601350239,
+      "bytes": 10130583,
+      "sha256": "ed53c94795dc482752e961e7775dcfb039a9b488d74a3eac090260a96dc100f2",
+      "archive_digest_verified": true
+    },
+    "required_files": 67,
+    "pe_files": 13,
+    "downloaded_static_verdict_matches_hosted": true,
+    "local_offline_inspection": {
+      "verified": true,
+      "different_cwd": true,
+      "compiler_free": true,
+      "cases": [
+        {
+          "operation": "dump",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "dump",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "disasm",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "disasm",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "instruction",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "instruction",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "dump",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "dump",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "disasm",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "disasm",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "instruction",
+          "source": "bytes",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "instruction",
+          "source": "file",
+          "exit_code": 0,
+          "backends_equal": true
+        },
+        {
+          "operation": "dump",
+          "source": "bytes",
+          "exit_code": 1,
+          "backends_equal": true
+        },
+        {
+          "operation": "disasm",
+          "source": "bytes",
+          "exit_code": 1,
+          "backends_equal": true
+        }
+      ]
+    },
+    "runtime_verdict": {
+      "verified": true,
+      "source_revision": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+      "run_id": "50601350239",
+      "lua_versions": [
+        "5.3",
+        "5.4"
+      ],
+      "spaces": true,
+      "stdio_cwd_exit": true,
+      "ctrl_c": true,
+      "missing_and_mismatched_companions": true,
+      "precompiled_dll_without_compiler": true,
+      "aa_without_compiler": true,
+      "phase7_nested_include": true,
+      "phase7_globals_clear": true,
+      "phase7_ctrl_c": true,
+      "phase71_scripts_and_native_threads": true,
+      "phase71_native_ctrl_c": true,
+      "version": "0.9.0",
+      "run_attempt": "1",
+      "extracted_archive_different_cwd": true,
+      "cer_abis": [
+        1,
+        2,
+        3
+      ],
+      "dll_modes": [
+        "isolated",
+        "inproc",
+        "injected"
+      ],
+      "adjacent_dll_dependency": true,
+      "phase8_offline": {
+        "phase8_offline_verified": true,
+        "examples": [
+          {
+            "example": "static.cea",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "example": "dynamic.cea",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "example": "invalid.cea",
+            "exit_code": 1,
+            "backends_equal": true
+          },
+          {
+            "example": "partial.ct",
+            "exit_code": 1,
+            "backends_equal": true
+          }
+        ]
+      },
+      "phase9_offline": {
+        "verified": true,
+        "different_cwd": true,
+        "compiler_free": true,
+        "cases": [
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 1,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 1,
+            "backends_equal": true
+          }
+        ]
+      },
+      "phase9_snapshot": {
+        "verified": true,
+        "different_cwd": true,
+        "compiler_free": true,
+        "cases": [
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "bytes",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "file",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "bytes",
+            "exit_code": 1,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "bytes",
+            "exit_code": 1,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "dump",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "disasm",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          },
+          {
+            "operation": "instruction",
+            "source": "snapshot",
+            "exit_code": 0,
+            "backends_equal": true
+          }
+        ]
+      }
+    },
+    "pe_fingerprints": {
+      "cer.exe": {
+        "bytes": 9618944,
+        "sha256": "ae8e02f95fa9baba9e2755801826dedfca7135bbd89246f3b9464a871d0b23b4"
+      },
+      "cer-lua54.exe": {
+        "bytes": 9664000,
+        "sha256": "ad716e76dde35a93287ff221c155f94874bf94f53f5108fc44f3dee1427b0856"
+      },
+      "cer-script-host.exe": {
+        "bytes": 2665984,
+        "sha256": "50e70e1265e36bc7041d654d0cb7dacfbaafbb3ce1e023e6c5c6a2de1cd2095c"
+      },
+      "cer-test-target.exe": {
+        "bytes": 233472,
+        "sha256": "1501fb0b6532cc8ca3df23455211a280e29de36a58fe6f6dde69b1331fc71112"
+      },
+      "cer_injected_host.dll": {
+        "bytes": 2616832,
+        "sha256": "983a2de10ca1a29d8d3222fa2d2b8dcdfb9225b02cba2ae95cc566f352888e55"
+      },
+      "examples/dll/bin/ordinary.dll": {
+        "bytes": 109056,
+        "sha256": "e4600a6f1122b7d6d9e1ae6613fc0ffe77ff73fd4295eed545b80c90df7d17fb"
+      },
+      "examples/dll/bin/cer-v1.dll": {
+        "bytes": 124416,
+        "sha256": "b01e96fdc52f238b48d0ee42c6fe54108c2742af99615ad39ce1a8ce4d3c65b3"
+      },
+      "examples/dll/bin/cer-v2.dll": {
+        "bytes": 124416,
+        "sha256": "531769e446a9c3e8615363258e95de60342c9e7c84dc218decfbc7fe41f04e7e"
+      },
+      "examples/dll/bin/cer-v3.dll": {
+        "bytes": 124416,
+        "sha256": "aa0edbdc0a1f119cbbf01b2f601edb6bf1a16016e356ad52988e358d37f0d722"
+      },
+      "examples/dll/bin/regions.dll": {
+        "bytes": 128000,
+        "sha256": "89c1358ce972aec853e50f8cdc523dd557164527abde4c130c8a8940f59635ac"
+      },
+      "examples/dll/bin/dependency.dll": {
+        "bytes": 103424,
+        "sha256": "8f7761218510e895414e6f96bef253f7e62e3a3c2678d3be1d1c9f30939fdde7"
+      },
+      "examples/dll/bin/dependent.dll": {
+        "bytes": 103936,
+        "sha256": "75b133dae18f37240fa318efb957114938af487793d5b193b52db68baa0d67e4"
+      },
+      "examples/dll/bin/aa_fixture.dll": {
+        "bytes": 104448,
+        "sha256": "58c3459bf4a45856c9605ddca935c384a08e55f625a1c832a32af70354e5562c"
+      }
+    }
+  },
+  "downloaded_artifacts": [
+    {
+      "id": 17356795357,
+      "name": "cer-windows-x64",
+      "run_id": 50601350239,
+      "bytes": 10130583,
+      "sha256": "ed53c94795dc482752e961e7775dcfb039a9b488d74a3eac090260a96dc100f2",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356556218,
+      "name": "phase4-package-evidence",
+      "run_id": 50601350239,
+      "bytes": 4930,
+      "sha256": "561ebbb6d4ecf15160afae99b9c7f8f0aefb760bdd5c4eaa28c49f42994bc61c",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356480658,
+      "name": "phase5-runtime-lua54",
+      "run_id": 50601350239,
+      "bytes": 980,
+      "sha256": "cb7437a06aa516adcb5ae89e97bc636841489c693d4b29f774bef20a5172486c",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356435418,
+      "name": "phase7-runtime-lua53",
+      "run_id": 50601350239,
+      "bytes": 1749,
+      "sha256": "397b3947dbf12846e985795efdf7361eaee56fb563e67ce420c1701c8395ac55",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356405552,
+      "name": "phase4-dll-lua53",
+      "run_id": 50601350239,
+      "bytes": 768,
+      "sha256": "3c83fe73477f29ca87dfca597429b12ef533815e327a4c9d010b135e7aa89b0b",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356400600,
+      "name": "phase7-runtime-lua54",
+      "run_id": 50601350239,
+      "bytes": 1748,
+      "sha256": "0773c085558e5ecd0e3f7b0d90808f98853d25f9b0a0e71196b85ab62ab08e31",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356295980,
+      "name": "phase4-probe-target-exit",
+      "run_id": 50601350239,
+      "bytes": 498,
+      "sha256": "fe405a6fb3c2e3735945d2c86d52019e03e6a4e1af85fdd554380b7944497b15",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356267005,
+      "name": "phase6-runtime-lua54",
+      "run_id": 50601350239,
+      "bytes": 819,
+      "sha256": "e59eca15bdd48593fdc8c9fb5b3ce837976fbd1b00b70b366e4e9799e14a25af",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356220806,
+      "name": "phase4-probe-load-failure",
+      "run_id": 50601350239,
+      "bytes": 628,
+      "sha256": "565dd4d88d0cb55c615e8636cbba35f250cd3a7dd6bdce53ec105922eced565e",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356108087,
+      "name": "phase5-runtime-lua53",
+      "run_id": 50601350239,
+      "bytes": 980,
+      "sha256": "3d2b8d82365d67b4d4e5b8ebdba610a8b3bebae72f1c65a36d1cca37e4507636",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356042621,
+      "name": "phase4-probe-timeout",
+      "run_id": 50601350239,
+      "bytes": 530,
+      "sha256": "a351478dab4052b08827002f3494c6cd393f95c137f9317a7121fb5f922f9bd9",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355887698,
+      "name": "phase9-runtime-lua53",
+      "run_id": 50601350239,
+      "bytes": 1075,
+      "sha256": "d063bbb4727e905a4d4703aa047cb1d6dd078edc68a74025d8cafa785fb09ef2",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355862738,
+      "name": "phase9-runtime-lua54",
+      "run_id": 50601350239,
+      "bytes": 1074,
+      "sha256": "d3f335dbca538ec258f0da312543f8839bd827a47f346aca8f2fd204fe40962b",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355819113,
+      "name": "phase6-runtime-lua53",
+      "run_id": 50601350239,
+      "bytes": 819,
+      "sha256": "83604ad04a4554c6f74577e5e55ad73500fde541ce73fd4d4da2452ccbee02df",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355762236,
+      "name": "phase4-probe-missing-export",
+      "run_id": 50601350239,
+      "bytes": 527,
+      "sha256": "0e021e63bcdc2b3a09c6e020e31e870414884930d1ba3b849e0d841f2af62aa3",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355727277,
+      "name": "phase4-probe-success",
+      "run_id": 50601350239,
+      "bytes": 519,
+      "sha256": "a7ada3e4b57ee899870035c3084741bc5d22483d0020631fc15d237fada14a27",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17355528619,
+      "name": "phase4-dll-lua54",
+      "run_id": 50601350239,
+      "bytes": 768,
+      "sha256": "b212a6b0e80c820e73c4297f83b50d724852e662af0a686fa40e4648b863cb83",
+      "archive_digest_verified": true
+    },
+    {
+      "id": 17356457640,
+      "name": "phase3-benchmarks",
+      "run_id": 50601355586,
+      "bytes": 19541,
+      "sha256": "a93b432fe371637822f8795db89009a72fbf36e93433dfae455c36b63cdfa61e",
+      "archive_digest_verified": true
+    }
+  ],
   "validation_limits": [
-    "Populate build and artifact identities from actual successful 0.9.0 CI runs before declaring release preparation validated.",
-    "Local validation is limited to static inspection, unit/mock tests, offline CLI acceptance and builds; live acceptance runs on GitHub-hosted Windows."
-  ]
+    "Hosted runtime acceptance used GitHub-hosted Windows; it does not cover every desktop configuration.",
+    "Local checks use unit/mock tests, offline CLI, builds, Clippy and static package verification; live and native acceptance remain hosted.",
+    "No merge, release tag or public Release was created. Final publication requires separate approval and retained build provenance.",
+    "No performance comparison against Cheat Engine is claimed.",
+    "Lua os.getenv retains the Windows C runtime code-page limitation. Portable Lua examples use ASCII relative environment paths; direct CER file and snapshot options accept Unicode paths."
+  ],
+  "performance": {
+    "run_id": 50601355586,
+    "attempt": 1,
+    "event": "pull_request",
+    "url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601355586",
+    "head_commit": "536cbe9c0cab2b88d8a0567873316c3c8cc4d022",
+    "source_commit": "39195259dc9983ed215f910f034c60d28cbe2df2",
+    "source_tree": "7cfe0bdd519375a2a589941710d61715115df6e3",
+    "matches_implementation_tree": true,
+    "job_url": "https://github.com/k-undurkhaan-2/cheat-engine-in-rust/actions/runs/50601355586/job/156140235360",
+    "conclusion": "success",
+    "scenario_size_cells": 15,
+    "summary": {
+      "elapsed_above_ten_percent": [],
+      "matching_above_ten_percent": [],
+      "baseline_revision": "4cf6246270ce5eccd7f640a8d5cd0abbf2b3ce4e",
+      "current_revision": "39195259dc9983ed215f910f034c60d28cbe2df2",
+      "github_run_id": "50601355586"
+    },
+    "artifact": {
+      "id": 17356457640,
+      "name": "phase3-benchmarks",
+      "run_id": 50601355586,
+      "bytes": 19541,
+      "sha256": "a93b432fe371637822f8795db89009a72fbf36e93433dfae455c36b63cdfa61e",
+      "archive_digest_verified": true
+    },
+    "complete_current_matrix_samples": 45
+  },
+  "evidence_update_scope": {
+    "kind": "documentation_only",
+    "files": [
+      "docs/compatibility.md",
+      "docs/phase9.md",
+      "docs/releases/0.9.0.md",
+      "docs/releases/0.9.0-validation.json"
+    ],
+    "implementation_changed": false,
+    "note": "This evidence update records the implementation build above. Final documentation commits are checked by CI separately; package executable identities belong to the recorded build."
+  }
 }

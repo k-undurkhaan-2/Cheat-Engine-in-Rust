@@ -93,6 +93,14 @@ CLI script job active until stopped.
 Changing a data record's `Value` through Lua or `table write` updates its stored
 freeze value under the scheduler lock, so a later freeze tick retains the edit.
 
+CER file and snapshot options accept Unicode paths. Ordinary Lua `os.getenv`
+uses the Windows C runtime's narrow environment interface, which can lose
+characters outside the active code page. When an example obtains a package path
+through `os.getenv`, use an ASCII relative path from its working directory; the
+portable acceptance exercises this convention inside Chinese/space-containing
+directories. This does not add Unicode guarantees to Lua's standard C library.
+See Microsoft's [environment encoding notes](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/getenv-wgetenv?view=msvc-170).
+
 ## Native scripts
 
 Precompiled x64 DLLs support CER V1-V3 and declared Windows x64 C exports in
